@@ -1,10 +1,10 @@
 import styled from "@emotion/styled";
 import Modal from "@/shared/Modal";
 import { colors } from "@/shared/styles/colors";
-import type { MyDday } from "../model/types";
+import type { Dday } from "../model/types";
 
 interface DeleteDdayModalProps {
-  dday: MyDday;
+  dday: Dday;
   onCancel: () => void;
   onConfirm: () => void;
 }

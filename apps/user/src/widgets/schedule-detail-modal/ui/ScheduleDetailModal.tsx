@@ -2,7 +2,7 @@ import styled from "@emotion/styled";
 import { useState } from "react";
 import { canEditDetail, type ScheduleWithDetail } from "@/entities/schedule";
 import { ScheduleDetailForm } from "@/features/edit-schedule-detail";
-import { getAddDdayErrorMessage, useAddDday, useMyDdays } from "@/features/my-dday";
+import { getAddDdayErrorMessage, useAddDday, useDdays } from "@/features/my-dday";
 import Button from "@/shared/Button";
 import Modal from "@/shared/Modal";
 import { toDateKey } from "@/shared/lib/date";
@@ -27,8 +27,13 @@ export default function ScheduleDetailModal({
   onDeleteDetail,
 }: ScheduleDetailModalProps) {
   const [isEditing, setIsEditing] = useState(false);
-  const { hasDday } = useMyDdays();
+  const { data: ddayData } = useDdays();
   const addDdayMutation = useAddDday();
+  // 서버는 같은 제목·같은 날짜를 같은 D-day로 본다.
+  const isDdayAdded =
+    ddayData?.ddays?.some(
+      (dday) => dday.title === schedule.title && dday.targetDate === schedule.startDate,
+    ) ?? false;
   // 방금 추가했을 때만 완료 문구를 보여준다.
   const [isDdayJustAdded, setIsDdayJustAdded] = useState(false);
 
@@ -43,11 +48,7 @@ export default function ScheduleDetailModal({
     }
     setDdayErrorMessage(null);
     addDdayMutation.mutate(
-      {
-        scheduleId: schedule.id,
-        title: schedule.title,
-        date: schedule.startDate,
-      },
+      { title: schedule.title, targetDate: schedule.startDate },
       {
         onSuccess: () => setIsDdayJustAdded(true),
         onError: (error) => setDdayErrorMessage(getAddDdayErrorMessage(error)),
@@ -104,7 +105,7 @@ export default function ScheduleDetailModal({
             <>
               <Divider />
               <DdaySection
-                isAdded={hasDday(schedule.id)}
+                isAdded={isDdayAdded}
                 isAdding={addDdayMutation.isPending}
                 showSuccessMessage={isDdayJustAdded}
                 errorMessage={ddayErrorMessage}
