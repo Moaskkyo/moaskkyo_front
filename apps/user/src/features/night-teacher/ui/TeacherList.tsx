@@ -1,18 +1,43 @@
 import TeacherEach from "./TeacherEach";
 import styled from "@emotion/styled";
-import { useState } from "react";
-import { formatDayTitle } from "@/shared/lib/date";
+import {
+  formatDayTitle,
+  parseDateKey,
+  toDateKey,
+  useToday,
+} from "@/shared/lib/date";
+import { useSupervisors } from "../api/useSupervisors";
+
+const FLOORS = [2, 3, 4];
 
 export default function TeacherList() {
-  const [today] = useState(() => new Date());
+  const today = useToday();
+  const { data, isLoading } = useSupervisors(toDateKey(today));
+
+  const status = isLoading ? "불러오는 중입니다..." : "불러오지 못했습니다";
 
   return (
     <Wrapper>
-      <Title>오늘 · {formatDayTitle(today)}</Title>
+      <Title>
+        오늘 · {formatDayTitle(data ? parseDateKey(data.date) : today)}
+      </Title>
       <List>
-        <TeacherEach floor={2} teacherName="정은진" />
-        <TeacherEach floor={3} teacherName="정은진" />
-        <TeacherEach floor={4} teacherName="정은진" />
+        {data
+          ? data.supervisors.map(({ floor, teacherName }) => (
+              <TeacherEach
+                key={floor}
+                floor={floor}
+                teacherName={teacherName}
+              />
+            ))
+          : FLOORS.map((floor) => (
+              <TeacherEach
+                key={floor}
+                floor={floor}
+                teacherName={null}
+                status={status}
+              />
+            ))}
       </List>
     </Wrapper>
   );
@@ -34,5 +59,6 @@ const Title = styled.div`
 
 const List = styled.div`
   display: flex;
+  flex-wrap: wrap;
   gap: 24px;
 `;
