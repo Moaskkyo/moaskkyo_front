@@ -10,7 +10,7 @@ const summaries = [
   { title: "학사일정", value: "이번 주 일정 04건", description: "학사일정 관리", to: "/calendar" },
   { title: "수행평가", value: "마감 예정 03건", description: "수행평가 관리", to: "/assessments" },
   { title: "시험 시간표", value: "중간고사 D-07", description: "11월 2일 시작 · 등록 완료" },
-  { title: "선생님 정보", value: "등록 선생님 32명", description: "교무실 위치 관리", to: "/teachers" },
+  { title: "선생님 정보", value: "등록 선생님 32명", description: "선생님 정보 관리", to: "/teachers" },
 ];
 const schedules = [
   { date: "10. 27 화", title: "국어 · 독서 감상문 제출", category: "수행평가" },
