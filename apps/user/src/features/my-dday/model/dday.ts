@@ -1,14 +1,6 @@
-import { WEEKDAY_LABELS, parseDateKey, startOfDay } from "@/shared/lib/date";
+import { WEEKDAY_LABELS, parseDateKey } from "@/shared/lib/date";
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-// 오늘 기준 남은 날
-export const getDaysUntil = (dateKey: string, today: Date) =>
-  Math.round(
-    (parseDateKey(dateKey).getTime() - startOfDay(today).getTime()) / DAY_MS,
-  );
-
-// "D-2", "D-DAY" (지난 D-day는 자동으로 지워져서 D+는 없음)
+// "D-2", "D-DAY" (지난 D-day는 목록에서 빼서 D+는 없음)
 export const formatDdayLabel = (days: number) =>
   days === 0 ? "D-DAY" : `D-${days}`;
 

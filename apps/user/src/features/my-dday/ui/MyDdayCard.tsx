@@ -1,56 +1,91 @@
 import styled from "@emotion/styled";
-import { useEffect, useState } from "react";
-import { toDateKey, useToday } from "@/shared/lib/date";
+import { useState } from "react";
 import { colors } from "@/shared/styles/colors";
-import type { MyDday } from "../model/types";
-import { useMyDdays } from "../model/useMyDdays";
+import { useDdays } from "../api/useDdays";
+import {
+  getDeleteDdayErrorMessage,
+  isDdayNotFoundError,
+  useDeleteDday,
+} from "../api/useDeleteDday";
+import type { Dday } from "../model/types";
 import DeleteDdayModal from "./DeleteDdayModal";
 import MyDdayEmpty from "./MyDdayEmpty";
 import MyDdayItem from "./MyDdayItem";
 
 export default function MyDdayCard() {
-  const { ddays, removeDday, removePastDdays } = useMyDdays();
-  const today = useToday();
-  const todayKey = toDateKey(today);
-  const upcomingDdays = ddays
-    .filter((dday) => dday.date >= todayKey)
-    .sort((a, b) => a.date.localeCompare(b.date));
-  const [pendingDelete, setPendingDelete] = useState<MyDday | null>(null);
+  const { data, isLoading } = useDdays();
+  // 서버가 가까운 날짜순으로 내려주므로 지난 D-day만 뺀다.
+  const upcomingDdays = data?.ddays?.filter(
+    (dday) => dday.remainingDays >= 0,
+  );
+  const [pendingDelete, setPendingDelete] = useState<Dday | null>(null);
+  const deleteMutation = useDeleteDday();
+  const [deleteErrorMessage, setDeleteErrorMessage] = useState<string | null>(
+    null,
+  );
 
-  useEffect(() => {
-    removePastDdays(todayKey);
-  }, [todayKey, removePastDdays]);
+  const closeDeleteModal = () => {
+    setPendingDelete(null);
+    setDeleteErrorMessage(null);
+  };
+
+  // 삭제 요청 중에는 결과가 다른 D-day 모달에 섞이지 않도록 닫지 않는다.
+  const handleCancelDelete = () => {
+    if (deleteMutation.isPending) return;
+    closeDeleteModal();
+  };
 
   const handleConfirmDelete = () => {
-    if (!pendingDelete) return;
-    removeDday(pendingDelete.scheduleId);
-    setPendingDelete(null);
+    if (!pendingDelete || deleteMutation.isPending) return;
+    setDeleteErrorMessage(null);
+    deleteMutation.mutate(pendingDelete.ddayId, {
+      onSuccess: closeDeleteModal,
+      onError: (error) => {
+        // 이미 없는 D-day면 목록에서 빠지므로 모달만 닫는다.
+        if (isDdayNotFoundError(error)) {
+          closeDeleteModal();
+          return;
+        }
+        setDeleteErrorMessage(getDeleteDdayErrorMessage(error));
+      },
+    });
+  };
+
+  const renderBody = () => {
+    if (!upcomingDdays) {
+      return (
+        <Status>
+          {isLoading ? "불러오는 중입니다..." : "불러오지 못했습니다"}
+        </Status>
+      );
+    }
+    if (upcomingDdays.length === 0) return <MyDdayEmpty />;
+    return (
+      <List>
+        {upcomingDdays.map((dday) => (
+          <MyDdayItem
+            key={dday.ddayId}
+            dday={dday}
+            onDelete={setPendingDelete}
+          />
+        ))}
+      </List>
+    );
   };
 
   return (
     <Wrapper>
       <Header>
         <Title>내 D-day</Title>
-        <Count>{upcomingDdays.length}개</Count>
+        {upcomingDdays && <Count>{upcomingDdays.length}개</Count>}
       </Header>
-      {upcomingDdays.length > 0 ? (
-        <List>
-          {upcomingDdays.map((dday) => (
-            <MyDdayItem
-              key={dday.scheduleId}
-              dday={dday}
-              today={today}
-              onDelete={setPendingDelete}
-            />
-          ))}
-        </List>
-      ) : (
-        <MyDdayEmpty />
-      )}
+      {renderBody()}
       {pendingDelete && (
         <DeleteDdayModal
           dday={pendingDelete}
-          onCancel={() => setPendingDelete(null)}
+          isDeleting={deleteMutation.isPending}
+          errorMessage={deleteErrorMessage}
+          onCancel={handleCancelDelete}
           onConfirm={handleConfirmDelete}
         />
       )}
@@ -86,6 +121,16 @@ const Title = styled.h2`
 const Count = styled.span`
   color: ${colors.textMuted};
   font-size: 13px;
+`;
+
+const Status = styled.p`
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  align-items: center;
+  margin: 0;
+  color: ${colors.textMuted};
+  font-size: 14px;
 `;
 
 const List = styled.ul`

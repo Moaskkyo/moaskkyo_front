@@ -1,24 +1,21 @@
 import styled from "@emotion/styled";
 import { colors } from "@/shared/styles/colors";
-import { formatDdayDate, formatDdayLabel, getDaysUntil } from "../model/dday";
-import type { MyDday } from "../model/types";
+import { formatDdayDate, formatDdayLabel } from "../model/dday";
+import type { Dday } from "../model/types";
 
 interface MyDdayItemProps {
-  dday: MyDday;
-  today: Date;
-  onDelete: (dday: MyDday) => void;
+  dday: Dday;
+  onDelete: (dday: Dday) => void;
 }
 
-export default function MyDdayItem({ dday, today, onDelete }: MyDdayItemProps) {
-  const days = getDaysUntil(dday.date, today);
-
+export default function MyDdayItem({ dday, onDelete }: MyDdayItemProps) {
   return (
     <Wrapper>
       <Info>
         <Name>{dday.title}</Name>
-        <DateText>{formatDdayDate(dday.date)}</DateText>
+        <DateText>{formatDdayDate(dday.targetDate)}</DateText>
       </Info>
-      <Badge>{formatDdayLabel(days)}</Badge>
+      <Badge>{formatDdayLabel(dday.remainingDays)}</Badge>
       <DeleteButton type="button" onClick={() => onDelete(dday)}>
         삭제
       </DeleteButton>
