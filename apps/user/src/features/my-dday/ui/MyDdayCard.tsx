@@ -2,6 +2,11 @@ import styled from "@emotion/styled";
 import { useState } from "react";
 import { colors } from "@/shared/styles/colors";
 import { useDdays } from "../api/useDdays";
+import {
+  getDeleteDdayErrorMessage,
+  isDdayNotFoundError,
+  useDeleteDday,
+} from "../api/useDeleteDday";
 import type { Dday } from "../model/types";
 import DeleteDdayModal from "./DeleteDdayModal";
 import MyDdayEmpty from "./MyDdayEmpty";
@@ -14,10 +19,36 @@ export default function MyDdayCard() {
     (dday) => dday.remainingDays >= 0,
   );
   const [pendingDelete, setPendingDelete] = useState<Dday | null>(null);
+  const deleteMutation = useDeleteDday();
+  const [deleteErrorMessage, setDeleteErrorMessage] = useState<string | null>(
+    null,
+  );
 
-  // TODO: DELETE API 명세를 받으면 연동
-  const handleConfirmDelete = () => {
+  const closeDeleteModal = () => {
     setPendingDelete(null);
+    setDeleteErrorMessage(null);
+  };
+
+  // 삭제 요청 중에는 결과가 다른 D-day 모달에 섞이지 않도록 닫지 않는다.
+  const handleCancelDelete = () => {
+    if (deleteMutation.isPending) return;
+    closeDeleteModal();
+  };
+
+  const handleConfirmDelete = () => {
+    if (!pendingDelete || deleteMutation.isPending) return;
+    setDeleteErrorMessage(null);
+    deleteMutation.mutate(pendingDelete.ddayId, {
+      onSuccess: closeDeleteModal,
+      onError: (error) => {
+        // 이미 없는 D-day면 목록에서 빠지므로 모달만 닫는다.
+        if (isDdayNotFoundError(error)) {
+          closeDeleteModal();
+          return;
+        }
+        setDeleteErrorMessage(getDeleteDdayErrorMessage(error));
+      },
+    });
   };
 
   const renderBody = () => {
@@ -52,7 +83,9 @@ export default function MyDdayCard() {
       {pendingDelete && (
         <DeleteDdayModal
           dday={pendingDelete}
-          onCancel={() => setPendingDelete(null)}
+          isDeleting={deleteMutation.isPending}
+          errorMessage={deleteErrorMessage}
+          onCancel={handleCancelDelete}
           onConfirm={handleConfirmDelete}
         />
       )}
