@@ -6,5 +6,5 @@ export const managementMenus = [
   { name: "수행평가 관리", path: "/assessments" },
   { name: "시험 시간표", path: "/exam-timetable" },
   { name: "자습 감독 선생님", path: "/study-supervision" },
-  { name: "설정", path: "/mypage" },
+  { name: "설정", path: "/setting" },
 ] as const;

@@ -57,7 +57,7 @@ export default function TeacherFormModal({ teacher, teachers, onClose, onSave, o
       <Fields>
         <Field>
           <label htmlFor="teacher-name">선생님 이름 <RequiredMark>필수</RequiredMark></label>
-          <TeacherSearchInput id="teacher-name" required tall hideEmpty placeholder="이름을 입력해 주세요"
+          <TeacherSearchInput id="teacher-name" required tall hideEmpty maxLength={30} placeholder="이름을 입력해 주세요"
             value={name} teachers={matches} onSelect={onSelectTeacher}
             onChange={(value) => { setName(value); setNamesakeConfirmed(false); setMessage(""); }}
             onAddNamesake={needsDecision ? () => { setNamesakeConfirmed(true); setMessage("동명이인으로 추가합니다. 저장 시 이름에 구분 문자가 붙습니다."); } : undefined}
