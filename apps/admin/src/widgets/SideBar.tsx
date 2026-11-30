@@ -16,7 +16,7 @@ export default function SideBar() {
           <MenuLink key={menu.path} to={menu.path} $selected={pathname === menu.path}>{menu.name}</MenuLink>
         ))}
       </Navigation>
-      <Profile to="/mypage" aria-label="정은진 선생님 마이페이지">
+      <Profile to="/mypage" aria-label="정은진 선생님 설정">
         <Avatar aria-hidden="true">정</Avatar>
         <div><Name>정은진 선생님</Name><Role>학교 관리자</Role></div>
       </Profile>
