@@ -1,30 +1,46 @@
 import styled from "@emotion/styled";
 import { useState } from "react";
 import { colors } from "@/shared/styles/colors";
-import { MOCK_TEACHER_LOCATIONS } from "../model/mockItems";
+import { useTeacherLocations } from "../api/useTeacherLocations";
 import SearchBar from "./SearchBar";
 import TeacherLocationItem from "./TeacherLocationItem";
 
 export default function TeacherLocation() {
   const [keyword, setKeyword] = useState("");
+  const { data, isLoading } = useTeacherLocations();
 
   const trimmed = keyword.trim();
-  const results = MOCK_TEACHER_LOCATIONS.filter((teacher) =>
+  const results = data?.teachers?.filter((teacher) =>
     teacher.teacherName.includes(trimmed),
   );
+
+  const renderBody = () => {
+    if (!results) {
+      return (
+        <Empty>
+          {isLoading
+            ? "불러오는 중입니다..."
+            : "선생님 위치를 불러오지 못했습니다"}
+        </Empty>
+      );
+    }
+    if (data?.teachers?.length === 0) {
+      return <Empty>등록된 선생님이 없습니다</Empty>;
+    }
+    if (results.length === 0) return <Empty>검색 결과가 없습니다</Empty>;
+    return (
+      <List>
+        {results.map((teacher) => (
+          <TeacherLocationItem key={teacher.teacherId} teacher={teacher} />
+        ))}
+      </List>
+    );
+  };
 
   return (
     <Wrapper>
       <SearchBar value={keyword} onChange={setKeyword} />
-      {results.length > 0 ? (
-        <List>
-          {results.map((teacher) => (
-            <TeacherLocationItem key={teacher.teacherId} teacher={teacher} />
-          ))}
-        </List>
-      ) : (
-        <Empty>검색 결과가 없습니다</Empty>
-      )}
+      {renderBody()}
     </Wrapper>
   );
 }

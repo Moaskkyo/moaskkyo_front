@@ -1,11 +1,10 @@
-export interface Place {
-  placeId: number;
-  placeName: string;
-  floor: number;
-}
-
 export interface TeacherLocationType {
   teacherId: number;
   teacherName: string;
-  place: Place | null;
+  placeName: string | null;
+  floor: number | null;
+}
+
+export interface TeacherLocationsResponse {
+  teachers: TeacherLocationType[];
 }
