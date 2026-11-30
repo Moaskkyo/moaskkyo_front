@@ -4,18 +4,21 @@ import { colors } from "@/shared/styles/colors";
 
 interface DdaySectionProps {
   isAdded: boolean;
+  /** 추가 요청 중이면 버튼 문구를 바꾼다. */
+  isAdding: boolean;
   /** 방금 추가했을 때만 완료 문구를 보여준다. */
   showSuccessMessage: boolean;
-  /** 지난 일정을 추가하려고 했을 때 안내 문구를 보여준다. */
-  showPastMessage: boolean;
+  /** 지난 일정이거나 추가에 실패했을 때 안내 문구. 이미 추가된 일정이면 추가됨 아래에 보여준다. */
+  errorMessage: string | null;
   onAdd: () => void;
 }
 
 /** D-day 영역. 추가하면 홈의 내 D-day에 보인다. */
 export default function DdaySection({
   isAdded,
+  isAdding,
   showSuccessMessage,
-  showPastMessage,
+  errorMessage,
   onAdd,
 }: DdaySectionProps) {
   return (
@@ -33,13 +36,14 @@ export default function DdaySection({
           {showSuccessMessage && (
             <SuccessMessage role="status">D-day에 추가했어요. 홈에서 볼 수 있어요.</SuccessMessage>
           )}
+          {errorMessage && <InfoMessage role="status">{errorMessage}</InfoMessage>}
         </>
       ) : (
         <>
           <ButtonRow>
-            <Button text="D-day 추가" onClick={onAdd} />
+            <Button text={isAdding ? "추가 중..." : "D-day 추가"} onClick={onAdd} />
           </ButtonRow>
-          {showPastMessage && <ErrorMessage role="alert">지난 D-day는 추가할 수 없어요.</ErrorMessage>}
+          {errorMessage && <ErrorMessage role="alert">{errorMessage}</ErrorMessage>}
         </>
       )}
     </Wrapper>
@@ -97,6 +101,13 @@ const AddedHint = styled.span`
 const SuccessMessage = styled.p`
   margin: 6px 0 0;
   color: ${colors.success};
+  font-size: 13px;
+  font-weight: 600;
+`;
+
+const InfoMessage = styled.p`
+  margin: 6px 0 0;
+  color: ${colors.textMuted};
   font-size: 13px;
   font-weight: 600;
 `;

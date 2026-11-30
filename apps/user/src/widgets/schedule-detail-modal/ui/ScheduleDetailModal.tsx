@@ -2,7 +2,7 @@ import styled from "@emotion/styled";
 import { useState } from "react";
 import { canEditDetail, type ScheduleWithDetail } from "@/entities/schedule";
 import { ScheduleDetailForm } from "@/features/edit-schedule-detail";
-import { useMyDdays } from "@/features/my-dday";
+import { getAddDdayErrorMessage, useAddDday, useMyDdays } from "@/features/my-dday";
 import Button from "@/shared/Button";
 import Modal from "@/shared/Modal";
 import { toDateKey } from "@/shared/lib/date";
@@ -27,24 +27,32 @@ export default function ScheduleDetailModal({
   onDeleteDetail,
 }: ScheduleDetailModalProps) {
   const [isEditing, setIsEditing] = useState(false);
-  const { hasDday, addDday } = useMyDdays();
+  const { hasDday } = useMyDdays();
+  const addDdayMutation = useAddDday();
   // 방금 추가했을 때만 완료 문구를 보여준다.
   const [isDdayJustAdded, setIsDdayJustAdded] = useState(false);
 
-  // 지난 일정을 추가하려고 할 때만 안내 문구를 보여준다.
-  const [isPastDdayBlocked, setIsPastDdayBlocked] = useState(false);
+  // 지난 일정이거나 추가에 실패했을 때 안내 문구를 보여준다.
+  const [ddayErrorMessage, setDdayErrorMessage] = useState<string | null>(null);
 
   const handleAddDday = () => {
+    if (addDdayMutation.isPending) return;
     if (schedule.startDate < toDateKey(new Date())) {
-      setIsPastDdayBlocked(true);
+      setDdayErrorMessage("지난 D-day는 추가할 수 없어요.");
       return;
     }
-    addDday({
-      scheduleId: schedule.id,
-      title: schedule.title,
-      date: schedule.startDate,
-    });
-    setIsDdayJustAdded(true);
+    setDdayErrorMessage(null);
+    addDdayMutation.mutate(
+      {
+        scheduleId: schedule.id,
+        title: schedule.title,
+        date: schedule.startDate,
+      },
+      {
+        onSuccess: () => setIsDdayJustAdded(true),
+        onError: (error) => setDdayErrorMessage(getAddDdayErrorMessage(error)),
+      },
+    );
   };
 
   const isEditable = canEditDetail(schedule);
@@ -97,8 +105,9 @@ export default function ScheduleDetailModal({
               <Divider />
               <DdaySection
                 isAdded={hasDday(schedule.id)}
+                isAdding={addDdayMutation.isPending}
                 showSuccessMessage={isDdayJustAdded}
-                showPastMessage={isPastDdayBlocked}
+                errorMessage={ddayErrorMessage}
                 onAdd={handleAddDday}
               />
             </>

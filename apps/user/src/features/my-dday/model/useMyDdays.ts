@@ -11,7 +11,6 @@ export const useMyDdays = () => {
     ddays,
     hasDday: (scheduleId: string) =>
       ddays.some((item) => item.scheduleId === scheduleId),
-    addDday: myDdayStore.add,
     removeDday: myDdayStore.remove,
     removePastDdays: myDdayStore.removePast,
   };
