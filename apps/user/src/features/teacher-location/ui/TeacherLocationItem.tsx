@@ -2,6 +2,9 @@ import styled from "@emotion/styled";
 import { colors } from "@/shared/styles/colors";
 import type { TeacherLocationType } from "../model/types";
 
+const formatFloor = (floor: number) =>
+  floor < 0 ? `지하 ${-floor}층` : `${floor}층`;
+
 interface TeacherLocationItemProps {
   teacher: TeacherLocationType;
 }
@@ -9,13 +12,15 @@ interface TeacherLocationItemProps {
 export default function TeacherLocationItem({
   teacher,
 }: TeacherLocationItemProps) {
-  const { teacherName, place } = teacher;
+  const { teacherName, placeName, floor } = teacher;
 
   return (
     <Wrapper>
       <Name>{teacherName} 선생님</Name>
       <Place>
-        {place ? `${place.placeName} · ${place.floor}층` : "위치 정보 없음"}
+        {placeName && floor !== null
+          ? `${placeName} · ${formatFloor(floor)}`
+          : "위치 정보 없음"}
       </Place>
     </Wrapper>
   );
