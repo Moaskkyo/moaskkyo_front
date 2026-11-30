@@ -1,15 +1,19 @@
 import styled from "@emotion/styled";
 import { useEffect, useRef, useState } from "react";
 import type { MouseEvent } from "react";
+import { useNavigate } from "react-router-dom";
 import Card from "../../../shared/Card";
 import PageHeading from "../../../shared/PageHeading";
 import { FormButton } from "../../../shared/FormControls";
+import { clearAdminSession, readAdminSession } from "../../../shared/model/adminSession";
 import { colors } from "../../../shared/styles/colors";
 import PasswordDialog from "./PasswordDialog";
 
 const schoolCode = "ABCD12";
 
 export default function MyPage() {
+  const navigate = useNavigate();
+  const adminName = readAdminSession()?.name;
   const [passwordDialogOpen, setPasswordDialogOpen] = useState(false);
   const [copyStatus, setCopyStatus] = useState("");
   const copyMenu = useRef<HTMLDivElement>(null);
@@ -52,7 +56,7 @@ export default function MyPage() {
       <Panel aria-labelledby="my-info-title">
         <h2 id="my-info-title">내 정보</h2>
         <ReadOnlyValue>
-          <span>정은진 선생님</span>
+          <span>{adminName}</span>
           <span>변경 불가</span>
         </ReadOnlyValue>
       </Panel>
@@ -84,7 +88,10 @@ export default function MyPage() {
       </Panel>
 
       <Footer>
-        <LogoutButton type="button" aria-disabled="true">로그아웃</LogoutButton>
+        <LogoutButton type="button" onClick={() => {
+          clearAdminSession();
+          navigate("/login", { replace: true });
+        }}>로그아웃</LogoutButton>
       </Footer>
 
       <CopyStatus role="status">{copyStatus}</CopyStatus>

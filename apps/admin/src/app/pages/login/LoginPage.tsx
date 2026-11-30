@@ -1,8 +1,12 @@
 import styled from "@emotion/styled";
+import { Navigate } from "react-router-dom";
 import { AdminLoginForm } from "../../../features/admin-login";
+import { readAdminSession } from "../../../shared/model/adminSession";
 import { colors } from "../../../shared/styles/colors";
 
 export default function LoginPage() {
+  if (readAdminSession()) return <Navigate to="/admin-main" replace />;
+
   return (
     <Page>
       <Header>
