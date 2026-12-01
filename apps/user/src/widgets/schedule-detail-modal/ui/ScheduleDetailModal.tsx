@@ -1,6 +1,6 @@
 import styled from "@emotion/styled";
 import { useState } from "react";
-import { canEditDetail, type ScheduleWithDetail } from "@/entities/schedule";
+import { canEditDetail, getScheduleTitle, type ScheduleWithDetail } from "@/entities/schedule";
 import { ScheduleDetailForm } from "@/features/edit-schedule-detail";
 import { getAddDdayErrorMessage, useAddDday, useDdays } from "@/features/my-dday";
 import Button from "@/shared/Button";
@@ -27,6 +27,7 @@ export default function ScheduleDetailModal({
   onDeleteDetail,
 }: ScheduleDetailModalProps) {
   const [isEditing, setIsEditing] = useState(false);
+  const title = getScheduleTitle(schedule);
   const { data: ddayData } = useDdays();
   const addDdayMutation = useAddDday();
   // 서버는 같은 제목·같은 날짜를 같은 D-day로 본다.
@@ -67,7 +68,7 @@ export default function ScheduleDetailModal({
   };
 
   return (
-    <Modal title={schedule.title} ariaLabel={`${schedule.title} 상세 내용`} onClose={onClose}>
+    <Modal title={title} ariaLabel={`${title} 상세 내용`} onClose={onClose}>
 
       {isEditing ? (
         <ScheduleDetailForm

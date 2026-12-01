@@ -17,14 +17,15 @@ export {
   includesDate,
   isMultiDaySchedule,
 } from "@/entities/schedule/model/lib";
-export {
-  mockAssessmentSchedules,
-  mockBirthdaySchedules,
-} from "@/entities/schedule/model/mockItems";
+export { mockBirthdaySchedules } from "@/entities/schedule/model/mockItems";
 export {
   ACADEMIC_SCHEDULES_QUERY_KEY,
   useAcademicSchedules,
 } from "@/entities/schedule/api/useAcademicSchedules";
+export {
+  ASSESSMENT_SCHEDULES_QUERY_KEY,
+  useAssessmentSchedules,
+} from "@/entities/schedule/api/useAssessmentSchedules";
 export { default as ScheduleChip } from "@/entities/schedule/ui/ScheduleChip";
 export { default as ScheduleCategoryBadge } from "@/entities/schedule/ui/ScheduleCategoryBadge";
 export { default as ScheduleCard } from "@/entities/schedule/ui/ScheduleCard";

@@ -1,5 +1,5 @@
 import { startOfMonth, toDateKey } from "@/shared/lib/date";
-import type { AssessmentSchedule, BirthdaySchedule } from "@/entities/schedule/model/types";
+import type { BirthdaySchedule } from "@/entities/schedule/model/types";
 
 /**
  * 퍼블리싱 확인용 mock. 명세의 하위 조회 3종(학사일정 / 수행평가 / 생일)이
@@ -12,33 +12,10 @@ function dayOfCurrentMonth(day: number): string {
   return toDateKey(new Date(baseMonth.getFullYear(), baseMonth.getMonth(), day));
 }
 
-function assessment(
-  id: string,
-  title: string,
-  day: number,
-  detail: string | null = null,
-): AssessmentSchedule {
-  const date = dayOfCurrentMonth(day);
-  return { id, category: "ASSESSMENT", title, detail, startDate: date, endDate: date };
-}
-
 function birthday(id: string, name: string, studentNumber: string, day: number): BirthdaySchedule {
   const date = dayOfCurrentMonth(day);
   return { id, category: "BIRTHDAY", name, studentNumber, startDate: date, endDate: date };
 }
-
-export const mockAssessmentSchedules: AssessmentSchedule[] = [
-  assessment("ass-01", "과학 보고서", 7),
-  assessment("ass-02", "영어 에세이", 13),
-  assessment("ass-03", "확률 보고서", 19),
-  assessment("ass-04", "국어 발표", 20),
-  assessment(
-    "ass-05",
-    "정보 프로젝트",
-    28,
-    "간단한 웹 페이지를 직접 만들고 화면과 코드를 정리해,\n정보 수업 시간에 모둠별로 발표해요.",
-  ),
-];
 
 export const mockBirthdaySchedules: BirthdaySchedule[] = [
   birthday("bir-01", "한지민", "2315", 6),
