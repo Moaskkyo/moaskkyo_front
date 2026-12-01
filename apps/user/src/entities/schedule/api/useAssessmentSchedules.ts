@@ -14,7 +14,6 @@ const toAssessmentSchedule = (item: AssessmentScheduleItem): AssessmentSchedule 
   title: item.title,
   startDate: item.startDate,
   endDate: item.endDate,
-  detail: null,
 });
 
 // 캘린더 화면 범위를 조회한다. 서버는 오늘 기준 현재 학년도 수행평가만 내려준다.

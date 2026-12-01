@@ -5,10 +5,8 @@ import {
   useAcademicSchedules,
   useAssessmentSchedules,
   useBirthdaySchedules,
-  type AcademicSchedule,
   type Schedule,
 } from "@/entities/schedule";
-import { useAcademicScheduleDetails } from "@/features/edit-schedule-detail";
 import {
   ScheduleCategoryToggles,
   useScheduleCategoryFilter,
@@ -27,8 +25,6 @@ import { colors } from "@/shared/styles/colors";
 import { CalendarMonth } from "@/widgets/calendar-month";
 import { ScheduleDayDetail } from "@/widgets/schedule-day-detail";
 import { ScheduleDetailModal } from "@/widgets/schedule-detail-modal";
-
-const NO_ACADEMIC_SCHEDULES: AcademicSchedule[] = [];
 
 export default function CalendarPage() {
   const [today] = useState(() => startOfDay(new Date()));
@@ -52,9 +48,7 @@ export default function CalendarPage() {
     ASSESSMENT: assessmentQuery.data?.enabled,
     BIRTHDAY: birthdayQuery.data?.enabled,
   });
-  const { academicSchedules, saveDetail, deleteDetail } = useAcademicScheduleDetails(
-    academicQuery.data?.schedules ?? NO_ACADEMIC_SCHEDULES,
-  );
+  const academicSchedules = academicQuery.data?.schedules;
   const assessmentSchedules = assessmentQuery.data?.schedules;
   const birthdaySchedules = birthdayQuery.data?.schedules;
   const isScheduleError =
@@ -68,16 +62,16 @@ export default function CalendarPage() {
   const visibleSchedules = useMemo<Schedule[]>(
     () => [
       // 공휴일은 학사일정 on/off와 관계없이 항상 보여준다.
-      ...(visibleCategories.ACADEMIC
-        ? academicSchedules
-        : academicSchedules.filter((schedule) => schedule.type === "HOLIDAY")),
+      ...(academicSchedules ?? []).filter(
+        (schedule) => visibleCategories.ACADEMIC || schedule.type === "HOLIDAY",
+      ),
       ...(visibleCategories.ASSESSMENT ? (assessmentSchedules ?? []) : []),
       ...(visibleCategories.BIRTHDAY ? (birthdaySchedules ?? []) : []),
     ],
     [visibleCategories, academicSchedules, assessmentSchedules, birthdaySchedules],
   );
 
-  // 모달은 현재 보이는 일정 목록에서 찾는다. 토글로 숨겨지거나 상세가 바뀌면 그대로 반영된다.
+  // 모달은 현재 보이는 일정 목록에서 찾는다. 토글로 숨겨지면 모달도 닫힌다.
   const activeSchedule = useMemo(() => {
     const found = visibleSchedules.find((schedule) => schedule.id === activeScheduleId);
     return found && hasDetailView(found) ? found : null;
@@ -144,8 +138,6 @@ export default function CalendarPage() {
         <ScheduleDetailModal
           schedule={activeSchedule}
           onClose={closeScheduleDetail}
-          onSaveDetail={saveDetail}
-          onDeleteDetail={deleteDetail}
         />
       )}
     </Page>

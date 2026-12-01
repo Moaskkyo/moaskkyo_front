@@ -20,8 +20,6 @@ interface AcademicScheduleBase extends ScheduleBase {
   category: "ACADEMIC";
   type: AcademicScheduleType;
   title: string;
-  /** 일정 상세 내용. 목록 응답에는 없어 null로 받고, 상세 내용 API 연동 전까지 화면에서만 바꾼다. */
-  detail: string | null;
 }
 
 /** 공휴일. 학사일정 표시 설정과 관계없이 항상 내려오고, 상세 내용이 없다. */
@@ -49,8 +47,6 @@ export interface AssessmentSchedule extends ScheduleBase {
   assessmentId: number;
   /** 선생님이 정한 수행평가 제목. 과목명은 붙이지 않는다. */
   title: string;
-  /** 일정 상세 내용. 목록 응답에는 없어 null로 받는다. */
-  detail: string | null;
 }
 
 /** 같은 학교에서 생일을 공개한 학생의 생일. 항상 하루짜리 일정이고 상세 내용이 없다. */
@@ -144,4 +140,19 @@ export interface BirthdaysResponse {
   /** 생일 표시 설정. false면 birthdays는 빈 배열이다. */
   enabled: boolean;
   birthdays: BirthdayItem[];
+}
+
+/* ---------- API (GET /api/calendar/details) ---------- */
+
+/** 상세 내용 조회 식별값. 셋 중 정확히 하나만 보낸다. */
+export type ScheduleDetailParams =
+  | { assessmentId: number }
+  | { academicId: number }
+  | { neisKey: string };
+
+export interface ScheduleDetailResponse {
+  /** 내 NEIS 메모의 아이디(수정·삭제에 사용). 수행평가·등록 학사일정이거나 메모가 없으면 null */
+  calendarDetailId: number | null;
+  /** 상세 내용. 없으면 null */
+  content: string | null;
 }
