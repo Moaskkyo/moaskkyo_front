@@ -1,28 +1,28 @@
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import type { AcademicSchedule } from "@/entities/schedule";
 
 /**
  * 학사일정 상세 내용 등록/수정/삭제의 로컬 상태.
- * API 명세가 없어 mock 배열을 상태로 들고 있으며, 연동 시 mutation(등록/수정/삭제)과 재조회로 교체한다.
+ * 상세 내용 API 연동 전까지 조회한 일정 위에 화면에서 바꾼 내용만 덮어쓴다.
  * 명세: 등록·수정 후 바로 조회로 돌아간다.
  */
-export function useAcademicScheduleDetails(initialSchedules: AcademicSchedule[]) {
-  const [academicSchedules, setAcademicSchedules] = useState(initialSchedules);
+export function useAcademicScheduleDetails(schedules: AcademicSchedule[]) {
+  const [localDetails, setLocalDetails] = useState<Record<string, string | null>>({});
+
+  const academicSchedules = useMemo(
+    () =>
+      schedules.map((schedule) =>
+        schedule.id in localDetails ? { ...schedule, detail: localDetails[schedule.id] } : schedule,
+      ),
+    [schedules, localDetails],
+  );
 
   const saveDetail = useCallback((scheduleId: string, detail: string) => {
-    setAcademicSchedules((current) =>
-      current.map((schedule) =>
-        schedule.id === scheduleId ? { ...schedule, detail } : schedule,
-      ),
-    );
+    setLocalDetails((current) => ({ ...current, [scheduleId]: detail }));
   }, []);
 
   const deleteDetail = useCallback((scheduleId: string) => {
-    setAcademicSchedules((current) =>
-      current.map((schedule) =>
-        schedule.id === scheduleId ? { ...schedule, detail: null } : schedule,
-      ),
-    );
+    setLocalDetails((current) => ({ ...current, [scheduleId]: null }));
   }, []);
 
   return { academicSchedules, saveDetail, deleteDetail };

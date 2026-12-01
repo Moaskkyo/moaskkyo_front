@@ -1,6 +1,6 @@
 import { toDateKey } from "@/shared/lib/date";
 import type {
-  AcademicSchedule,
+  NeisSchedule,
   Schedule,
   ScheduleWithDetail,
 } from "@/entities/schedule/model/types";
@@ -38,12 +38,13 @@ export function getScheduleChipLabel(schedule: Schedule): string {
   return schedule.title;
 }
 
-/** 상세 내용 조회가 있는 일정인지 (명세 detail_read: 학사일정·수행평가. 생일은 없음). */
+/** 상세 내용 조회가 있는 일정인지 (명세: 수행평가·등록 학사일정·NEIS 학사일정. 공휴일·생일은 없음). */
 export function hasDetailView(schedule: Schedule): schedule is ScheduleWithDetail {
-  return schedule.category === "ACADEMIC" || schedule.category === "ASSESSMENT";
+  if (schedule.category === "ASSESSMENT") return true;
+  return schedule.category === "ACADEMIC" && schedule.type !== "HOLIDAY";
 }
 
-/** 상세 내용 등록/수정/삭제가 가능한 일정인지 (명세: 학사일정만). */
-export function canEditDetail(schedule: Schedule): schedule is AcademicSchedule {
-  return schedule.category === "ACADEMIC";
+/** 학생이 상세 내용(메모)을 등록/수정/삭제할 수 있는 일정인지 (명세: NEIS 학사일정만). */
+export function canEditDetail(schedule: Schedule): schedule is NeisSchedule {
+  return schedule.category === "ACADEMIC" && schedule.type === "NEIS";
 }

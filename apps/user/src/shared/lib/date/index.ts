@@ -99,6 +99,22 @@ export function getMonthWeeks(monthDate: Date): Date[][] {
   );
 }
 
+/** 'YYYY-MM-DD' 날짜 키로 나타낸 기간. 양 끝 날짜를 포함한다. */
+export interface DateKeyRange {
+  startDate: string;
+  endDate: string;
+}
+
+/** 월간 그리드(getMonthWeeks)의 첫 칸~마지막 칸 날짜. 최대 6주(42일)다. */
+export function getMonthGridRange(monthDate: Date): DateKeyRange {
+  const weeks = getMonthWeeks(monthDate);
+  const lastWeek = weeks[weeks.length - 1];
+  return {
+    startDate: toDateKey(weeks[0][0]),
+    endDate: toDateKey(lastWeek[lastWeek.length - 1]),
+  };
+}
+
 /** 예: 2026년 10월 */
 export function formatMonthTitle(date: Date): string {
   return `${date.getFullYear()}년 ${date.getMonth() + 1}월`;
