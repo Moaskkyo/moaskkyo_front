@@ -13,18 +13,27 @@ interface ScheduleDetailFormProps {
   mode: ScheduleDetailFormMode;
   /** 수정일 때 기존 상세 내용 */
   initialValue?: string;
+  /** 요청 중이면 제출 버튼을 막고 문구를 바꾼다. */
+  isSubmitting?: boolean;
+  /** 등록·수정 요청이 실패했을 때 보여줄 문구 */
+  submitErrorMessage?: string | null;
   onCancel: () => void;
   onSubmit: (detail: string) => void;
 }
 
-const MODE_LABEL: Record<ScheduleDetailFormMode, { heading: string; submit: string }> = {
-  create: { heading: "상세 내용 등록", submit: "등록" },
-  update: { heading: "상세 내용 수정", submit: "수정" },
+const MODE_LABEL: Record<
+  ScheduleDetailFormMode,
+  { heading: string; submit: string; submitting: string }
+> = {
+  create: { heading: "상세 내용 등록", submit: "등록", submitting: "등록 중..." },
+  update: { heading: "상세 내용 수정", submit: "수정", submitting: "수정 중..." },
 };
 
 export default function ScheduleDetailForm({
   mode,
   initialValue = "",
+  isSubmitting = false,
+  submitErrorMessage = null,
   onCancel,
   onSubmit,
 }: ScheduleDetailFormProps) {
@@ -34,7 +43,7 @@ export default function ScheduleDetailForm({
   const label = MODE_LABEL[mode];
 
   const handleSubmit = () => {
-    if (!validation.isValid) return;
+    if (!validation.isValid || isSubmitting) return;
     onSubmit(value.trim());
   };
 
@@ -55,10 +64,15 @@ export default function ScheduleDetailForm({
         </Counter>
       </Field>
       {validation.errorMessage && <ErrorMessage id={errorId}>{validation.errorMessage}</ErrorMessage>}
+      {submitErrorMessage && <ErrorMessage role="alert">{submitErrorMessage}</ErrorMessage>}
       <Actions>
         <SelectButton text="취소" width="100%" selected onClick={onCancel} />
-        <SubmitButton type="button" disabled={!validation.isValid} onClick={handleSubmit}>
-          {label.submit}
+        <SubmitButton
+          type="button"
+          disabled={!validation.isValid || isSubmitting}
+          onClick={handleSubmit}
+        >
+          {isSubmitting ? label.submitting : label.submit}
         </SubmitButton>
       </Actions>
     </Wrapper>

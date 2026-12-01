@@ -1,8 +1,8 @@
 /**
- * 명세(detail_create/update): "상세 내용은 ~길이를 넘을 수 없습니다." — 수치가 비어 있어 디자인의 200자를 따른다 (확인 필요).
- * 길이는 코드 포인트 기준으로 센다(이모지 등 서로게이트 쌍을 1자로).
+ * 명세(detail_create/update): 상세 내용은 1~500자이고 공백만으로는 등록·수정할 수 없다.
+ * 서버(@Size, Java String.length)와 같게 UTF-16 길이로 센다. 이모지 등 서로게이트 쌍은 2자가 된다.
  */
-export const SCHEDULE_DETAIL_MAX_LENGTH = 200;
+export const SCHEDULE_DETAIL_MAX_LENGTH = 500;
 
 export interface ScheduleDetailValidation {
   length: number;
@@ -13,7 +13,7 @@ export interface ScheduleDetailValidation {
 }
 
 export function getScheduleDetailLength(value: string): number {
-  return Array.from(value).length;
+  return value.length;
 }
 
 export function validateScheduleDetail(value: string): ScheduleDetailValidation {
