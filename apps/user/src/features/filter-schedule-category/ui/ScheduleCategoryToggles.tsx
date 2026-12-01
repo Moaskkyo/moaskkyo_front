@@ -10,6 +10,8 @@ import type { VisibleCategories } from "@/features/filter-schedule-category/mode
 
 interface ScheduleCategoryTogglesProps {
   visibleCategories: VisibleCategories;
+  /** 서버에서 저장된 값을 받은 카테고리. 받지 못한 토글은 비활성화한다. */
+  loadedCategories: VisibleCategories;
   /** 설정 변경에 실패했을 때 토글 아래에 보여준다. */
   errorMessage?: string | null;
   onToggle: (category: ScheduleCategory) => void;
@@ -17,6 +19,7 @@ interface ScheduleCategoryTogglesProps {
 
 export default function ScheduleCategoryToggles({
   visibleCategories,
+  loadedCategories,
   errorMessage = null,
   onToggle,
 }: ScheduleCategoryTogglesProps) {
@@ -26,7 +29,11 @@ export default function ScheduleCategoryToggles({
         {SCHEDULE_CATEGORIES.map((category) => (
           <Item key={category}>
             <Label>{SCHEDULE_CATEGORY_CONFIG[category].label}</Label>
-            <Toggle checked={visibleCategories[category]} onClick={() => onToggle(category)} />
+            <Toggle
+              checked={visibleCategories[category]}
+              disabled={!loadedCategories[category]}
+              onClick={() => onToggle(category)}
+            />
           </Item>
         ))}
       </Toggles>

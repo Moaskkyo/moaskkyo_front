@@ -44,6 +44,7 @@ export default function CalendarPage() {
   // 명세: on/off 설정은 서버에 저장되고, 각 조회 응답의 enabled로 현재 값을 알 수 있다.
   const {
     visibleCategories,
+    loadedCategories,
     toggleCategory,
     errorMessage: settingErrorMessage,
   } = useScheduleCategoryFilter({
@@ -109,6 +110,7 @@ export default function CalendarPage() {
         </HeaderLeft>
         <ScheduleCategoryToggles
           visibleCategories={visibleCategories}
+          loadedCategories={loadedCategories}
           errorMessage={settingErrorMessage}
           onToggle={toggleCategory}
         />

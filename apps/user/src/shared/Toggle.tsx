@@ -2,15 +2,17 @@ import styled from "@emotion/styled";
 
 interface ToggleProps {
   checked: boolean;
+  disabled?: boolean;
   onClick: () => void;
 }
 
-export default function Toggle({ checked, onClick }: ToggleProps) {
+export default function Toggle({ checked, disabled = false, onClick }: ToggleProps) {
   return (
     <Wrapper
       type="button"
       role="switch"
       aria-checked={checked}
+      disabled={disabled}
       $checked={checked}
       onClick={onClick}
     >
@@ -29,6 +31,11 @@ const Wrapper = styled.button<{ $checked: boolean }>`
   box-sizing: border-box;
   cursor: pointer;
   transition: background-color 0.2s;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
 `;
 
 const Knob = styled.span<{ $checked: boolean }>`
