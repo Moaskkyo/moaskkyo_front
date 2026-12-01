@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import styled from "@emotion/styled";
 import { TeacherSearchInput, teacherBaseName, type Teacher } from "../../../entities/teacher";
-import FloorSelect from "../../../shared/FloorSelect";
 import SubjectSelect from "../../../shared/SubjectSelect";
 import { FormButton, TextInput } from "../../../shared/FormControls";
 import { colors } from "../../../shared/styles/colors";
@@ -48,7 +47,7 @@ export default function TeacherFormModal({ teacher, teachers, onClose, onSave, o
       return;
     }
     onSave({ id: teacher?.id ?? crypto.randomUUID(), name: name.trim(), baseName: name.trim(),
-      floor, office: office.trim(), subject });
+      floor: floor.trim().replace(/\s*층$/, ""), office: office.trim(), subject });
   }
 
   return <Dialog ref={dialog} aria-labelledby="teacher-modal-title" aria-describedby="teacher-modal-description" onCancel={onClose}>
@@ -67,9 +66,7 @@ export default function TeacherFormModal({ teacher, teachers, onClose, onSave, o
         </Field>
         <FieldRow>
         <Field><label htmlFor="teacher-subject">과목 <OptionalMark>선택</OptionalMark></label><SubjectSelect id="teacher-subject" size="default" value={subject} onChange={setSubject} /></Field>
-        <Field><label htmlFor="teacher-floor">층 <OptionalMark>선택</OptionalMark></label><FloorSelect id="teacher-floor" label="선생님 교무실 층" value={floor} onChange={(value) => {
-          if (value === "" || value === "2" || value === "3" || value === "4") setFloor(value);
-        }} /></Field>
+        <Field><label htmlFor="teacher-floor">층 <OptionalMark>선택</OptionalMark></label><TextInput id="teacher-floor" placeholder="예: 2" value={floor} onChange={(event) => setFloor(event.target.value)} /></Field>
         </FieldRow>
         <Field><label htmlFor="teacher-office">교무실 <OptionalMark>선택</OptionalMark></label><TextInput id="teacher-office" maxLength={60} placeholder="교무실 이름을 입력해 주세요" value={office} onChange={(event) => setOffice(event.target.value)} /></Field>
       </Fields>

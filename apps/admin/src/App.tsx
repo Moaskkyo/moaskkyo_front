@@ -5,6 +5,7 @@ import { AdminMainPage } from "./app/pages/admin-main";
 import { LoginPage } from "./app/pages/login";
 import { ManagementPage } from "./app/pages/management";
 import { TeachersPage } from "./app/pages/teachers";
+import { LocationsPage } from "./app/pages/locations";
 import { SchoolHoursPage } from "./app/pages/school-hours";
 import { MyPage } from "./app/pages/my-page";
 import { AssessmentsPage } from "./app/pages/assessments";
@@ -21,13 +22,14 @@ function App() {
           <Route path="/" element={<AdminMainPage />} />
           <Route path="/admin-main" element={<AdminMainPage />} />
           <Route path="/teachers" element={<TeachersPage />} />
+          <Route path="/locations" element={<LocationsPage />} />
           <Route path="/calendar" element={<CalendarPage />} />
           <Route path="/school-hours" element={<SchoolHoursPage />} />
           <Route path="/mypage" element={<MyPage />} />
           <Route path="/assessments" element={<AssessmentsPage />} />
           <Route path="/exam-timetable" element={<ExamTimetablePage />} />
           <Route path="/study-supervision" element={<StudySupervisionPage />} />
-          {managementMenus.filter((menu) => !["/teachers", "/calendar", "/school-hours", "/mypage", "/assessments", "/exam-timetable", "/study-supervision"].includes(menu.path)).map((menu) => <Route key={menu.path} path={menu.path} element={<ManagementPage title={menu.name} />} />)}
+          {managementMenus.filter((menu) => !["/teachers", "/locations", "/calendar", "/school-hours", "/mypage", "/assessments", "/exam-timetable", "/study-supervision"].includes(menu.path)).map((menu) => <Route key={menu.path} path={menu.path} element={<ManagementPage title={menu.name} />} />)}
         </Route>
       </Routes>
     </BrowserRouter>
