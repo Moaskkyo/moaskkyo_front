@@ -2,9 +2,10 @@ import styled from "@emotion/styled";
 import { useCallback, useMemo, useState } from "react";
 import {
   hasDetailView,
-  mockAcademicSchedules,
   mockAssessmentSchedules,
   mockBirthdaySchedules,
+  useAcademicSchedules,
+  type AcademicSchedule,
   type Schedule,
 } from "@/entities/schedule";
 import { useAcademicScheduleDetails } from "@/features/edit-schedule-detail";
@@ -16,26 +17,40 @@ import {
   CalendarMonthNavigator,
   useCalendarMonth,
 } from "@/features/navigate-calendar-month";
-import { formatMonthTitle, isSameMonth, startOfDay } from "@/shared/lib/date";
+import {
+  formatMonthTitle,
+  getMonthGridRange,
+  isSameMonth,
+  startOfDay,
+} from "@/shared/lib/date";
 import { colors } from "@/shared/styles/colors";
 import { CalendarMonth } from "@/widgets/calendar-month";
 import { ScheduleDayDetail } from "@/widgets/schedule-day-detail";
 import { ScheduleDetailModal } from "@/widgets/schedule-detail-modal";
+
+const NO_ACADEMIC_SCHEDULES: AcademicSchedule[] = [];
 
 export default function CalendarPage() {
   const [today] = useState(() => startOfDay(new Date()));
   const { viewMonth, goToPreviousMonth, goToNextMonth, goToMonthOf } = useCalendarMonth(today);
   const [selectedDate, setSelectedDate] = useState<Date>(today);
   const { visibleCategories, toggleCategory } = useScheduleCategoryFilter();
-  const { academicSchedules, saveDetail, deleteDetail } =
-    useAcademicScheduleDetails(mockAcademicSchedules);
   const [activeScheduleId, setActiveScheduleId] = useState<string | null>(null);
 
-  // 명세: 하위 일정 3종은 각각 "조회 대상 월"로 조회하며 on인 것만 조회한다.
-  // API 연동 시 viewMonth를 입력으로 하는 카테고리별 query(enabled: visibleCategories[...])로 교체한다.
+  // 명세: 하위 일정은 각각 캘린더 화면 범위(이전·다음 달 칸 포함, 최대 42일)로 조회한다.
+  const range = useMemo(() => getMonthGridRange(viewMonth), [viewMonth]);
+  const academicQuery = useAcademicSchedules(range);
+  const { academicSchedules, saveDetail, deleteDetail } = useAcademicScheduleDetails(
+    academicQuery.data?.schedules ?? NO_ACADEMIC_SCHEDULES,
+  );
+  const isScheduleError = academicQuery.isError;
+
   const visibleSchedules = useMemo<Schedule[]>(
     () => [
-      ...(visibleCategories.ACADEMIC ? academicSchedules : []),
+      // 공휴일은 학사일정 on/off와 관계없이 항상 보여준다.
+      ...(visibleCategories.ACADEMIC
+        ? academicSchedules
+        : academicSchedules.filter((schedule) => schedule.type === "HOLIDAY")),
       ...(visibleCategories.ASSESSMENT ? mockAssessmentSchedules : []),
       ...(visibleCategories.BIRTHDAY ? mockBirthdaySchedules : []),
     ],
@@ -78,6 +93,9 @@ export default function CalendarPage() {
           onToggle={toggleCategory}
         />
       </Header>
+      {isScheduleError && (
+        <ErrorMessage role="alert">일정을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.</ErrorMessage>
+      )}
       <Body>
         <CalendarMonth
           monthDate={viewMonth}
@@ -132,6 +150,13 @@ const MonthTitle = styled.h1`
   font-size: 26px;
   font-weight: 700;
   line-height: 36px;
+`;
+
+const ErrorMessage = styled.p`
+  margin: -8px 0 16px;
+  color: ${colors.danger};
+  font-size: 14px;
+  font-weight: 600;
 `;
 
 const Body = styled.div`

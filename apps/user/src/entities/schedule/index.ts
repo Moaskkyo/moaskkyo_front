@@ -18,10 +18,13 @@ export {
   isMultiDaySchedule,
 } from "@/entities/schedule/model/lib";
 export {
-  mockAcademicSchedules,
   mockAssessmentSchedules,
   mockBirthdaySchedules,
 } from "@/entities/schedule/model/mockItems";
+export {
+  ACADEMIC_SCHEDULES_QUERY_KEY,
+  useAcademicSchedules,
+} from "@/entities/schedule/api/useAcademicSchedules";
 export { default as ScheduleChip } from "@/entities/schedule/ui/ScheduleChip";
 export { default as ScheduleCategoryBadge } from "@/entities/schedule/ui/ScheduleCategoryBadge";
 export { default as ScheduleCard } from "@/entities/schedule/ui/ScheduleCard";

@@ -18,7 +18,7 @@ interface ScheduleDetailModalProps {
 
 /**
  * 특정 일정 클릭 → 상세 내용 조회(명세 detail_read).
- * 학사일정만 등록/수정/삭제 버튼과 D-day 영역을 보여준다. 등록·수정 후에는 바로 조회 화면으로 돌아간다.
+ * NEIS 학사일정만 등록/수정/삭제 버튼을, 학사일정은 D-day 영역을 보여준다. 등록·수정 후에는 바로 조회 화면으로 돌아간다.
  */
 export default function ScheduleDetailModal({
   schedule,
@@ -57,6 +57,8 @@ export default function ScheduleDetailModal({
   };
 
   const isEditable = canEditDetail(schedule);
+  // 메모는 NEIS 학사일정에만 쓸 수 있지만, D-day는 학사일정이면 추가할 수 있다.
+  const canAddDday = schedule.category === "ACADEMIC";
   const hasDetail = schedule.detail !== null && schedule.detail.length > 0;
 
   const handleSubmit = (detail: string) => {
@@ -101,7 +103,7 @@ export default function ScheduleDetailModal({
             </ActionRow>
           )}
 
-          {isEditable && (
+          {canAddDday && (
             <>
               <Divider />
               <DdaySection

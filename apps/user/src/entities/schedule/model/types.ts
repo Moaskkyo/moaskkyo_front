@@ -1,25 +1,47 @@
 /**
- * 일정 도메인 타입. 기능명세서(docs/functional_spec/clendar) 기준.
- * - 학사일정 / 수행평가 / 생일은 각각 "조회 대상 월"로 따로 조회되는 하위 일정이다.
+ * 일정 도메인 타입. 서버 캘린더 API 명세(moaskkyo_server docs/calendar) 기준.
+ * - 학사일정 / 수행평가 / 생일은 각각 다른 API로 캘린더 화면 범위(startDate~endDate)를 조회한다.
  * - 날짜는 'YYYY-MM-DD' 문자열(로컬 날짜)로 보관한다. 단일 일정은 startDate === endDate.
- * - 서버 응답 필드명은 API 명세가 없어 추정이다 (확인 필요).
  */
 export type ScheduleCategory = "ACADEMIC" | "ASSESSMENT" | "BIRTHDAY";
 
 interface ScheduleBase {
+  /** 화면에서 일정을 구분하는 키. 서버 식별값(academicId, neisKey 등)으로 만든다. */
   id: string;
   category: ScheduleCategory;
   startDate: string;
   endDate: string;
 }
 
-/** 학사일정 조회 출력: 날짜별 일정 이름. 상세 내용은 등록/수정/삭제 가능(명세 detail_create/update/delete). */
-export interface AcademicSchedule extends ScheduleBase {
+/** 학사일정 출처. HOLIDAY: 공휴일, NEIS: NEIS 학사일정, REGISTERED: 선생님이 등록한 학사일정 */
+export type AcademicScheduleType = "HOLIDAY" | "NEIS" | "REGISTERED";
+
+interface AcademicScheduleBase extends ScheduleBase {
   category: "ACADEMIC";
+  type: AcademicScheduleType;
   title: string;
-  /** 일정 상세 내용. 없으면 null (명세 detail_read: "상세 내용이 없습니다."). 필드명은 추정. */
+  /** 일정 상세 내용. 목록 응답에는 없어 null로 받고, 상세 내용 API 연동 전까지 화면에서만 바꾼다. */
   detail: string | null;
 }
+
+/** 공휴일. 학사일정 표시 설정과 관계없이 항상 내려오고, 상세 내용이 없다. */
+export interface HolidaySchedule extends AcademicScheduleBase {
+  type: "HOLIDAY";
+}
+
+/** NEIS 학사일정. 학생 본인의 메모를 neisKey로 등록/수정/삭제한다. */
+export interface NeisSchedule extends AcademicScheduleBase {
+  type: "NEIS";
+  neisKey: string;
+}
+
+/** 선생님이 등록한 학사일정. 상세 내용은 관리자가 작성하고 학생은 조회만 한다. */
+export interface RegisteredAcademicSchedule extends AcademicScheduleBase {
+  type: "REGISTERED";
+  academicId: number;
+}
+
+export type AcademicSchedule = HolidaySchedule | NeisSchedule | RegisteredAcademicSchedule;
 
 /** 수행평가 일정 조회 출력: 날짜에 따른 수행평가 이름. 상세 내용은 조회만 가능. */
 export interface AssessmentSchedule extends ScheduleBase {
@@ -37,5 +59,43 @@ export interface BirthdaySchedule extends ScheduleBase {
 
 export type Schedule = AcademicSchedule | AssessmentSchedule | BirthdaySchedule;
 
-/** 상세 내용 조회 대상(명세 detail_read: 학사일정, 수행평가). */
-export type ScheduleWithDetail = AcademicSchedule | AssessmentSchedule;
+/** 상세 내용 조회 대상(명세: 수행평가, 등록 학사일정, NEIS 학사일정. 공휴일·생일은 없음). */
+export type ScheduleWithDetail = NeisSchedule | RegisteredAcademicSchedule | AssessmentSchedule;
+
+/* ---------- API 응답 (GET /api/calendar/academics) ---------- */
+
+interface AcademicScheduleItemBase {
+  title: string;
+  startDate: string;
+  endDate: string;
+}
+
+interface HolidayScheduleItem extends AcademicScheduleItemBase {
+  type: "HOLIDAY";
+  academicId: null;
+  neisKey: null;
+}
+
+interface NeisScheduleItem extends AcademicScheduleItemBase {
+  type: "NEIS";
+  academicId: null;
+  /** `시작일(yyyyMMdd)_제목` (예: 20261013_중간고사) */
+  neisKey: string;
+}
+
+interface RegisteredScheduleItem extends AcademicScheduleItemBase {
+  type: "REGISTERED";
+  academicId: number;
+  neisKey: null;
+}
+
+/** 출처(type)에 따라 academicId, neisKey 중 하나만 값이 있다. */
+export type AcademicScheduleItem = HolidayScheduleItem | NeisScheduleItem | RegisteredScheduleItem;
+
+export interface AcademicSchedulesResponse {
+  startDate: string;
+  endDate: string;
+  /** 학사일정 표시 설정. false면 schedules에 공휴일만 있다. */
+  enabled: boolean;
+  schedules: AcademicScheduleItem[];
+}
