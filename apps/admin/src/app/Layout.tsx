@@ -1,16 +1,34 @@
 import styled from "@emotion/styled";
-import { Outlet } from "react-router-dom";
+import { useEffect } from "react";
+import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import SideBar from "../widgets/SideBar";
 import SchoolHeader from "../widgets/SchoolHeader";
+import { clearAdminSession, readAdminSession } from "../shared/model/adminSession";
 import { colors } from "../shared/styles/colors";
 
 export default function Layout() {
+  const session = readAdminSession();
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const expiresAt = session?.expiresAt;
+
+  useEffect(() => {
+    if (!expiresAt) return;
+    const timer = window.setTimeout(() => {
+      clearAdminSession();
+      navigate("/login", { replace: true });
+    }, Math.max(0, expiresAt - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [expiresAt, navigate, pathname]);
+
+  if (!session) return <Navigate to="/login" replace />;
+
   return (
     <Wrapper>
       <SkipLink href="#main-content">본문 바로가기</SkipLink>
-      <SideBar />
+      <SideBar adminName={session.name} />
       <Content>
-        <SchoolHeader>대덕소프트웨어마이스터고등학교</SchoolHeader>
+        <SchoolHeader>{session.schoolName}</SchoolHeader>
         <Main id="main-content" tabIndex={-1}>
           <Outlet />
         </Main>

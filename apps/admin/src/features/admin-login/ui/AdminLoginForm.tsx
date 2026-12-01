@@ -1,28 +1,51 @@
 import styled from "@emotion/styled";
-import { useId, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { TextInput } from "../../../shared/FormControls";
 import { formatPhoneNumber } from "../../../shared/lib/phone";
+import { saveAdminSession } from "../../../shared/model/adminSession";
 import { colors } from "../../../shared/styles/colors";
+import { getAdminLoginErrorMessage, loginAdmin } from "../api/loginAdmin";
 
-interface AdminLoginFormProps {
-  isLoading?: boolean;
-  errorMessage?: string;
-}
-
-export default function AdminLoginForm({ isLoading = false, errorMessage }: AdminLoginFormProps) {
+export default function AdminLoginForm() {
   const phoneId = useId();
   const passwordId = useId();
   const messageId = useId();
   const [phoneNumber, setPhoneNumber] = useState("");
   const [password, setPassword] = useState("");
   const [passwordVisible, setPasswordVisible] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
+  const submitting = useRef(false);
   const navigate = useNavigate();
   const isInvalid = Boolean(errorMessage);
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    navigate("/admin-main");
+    if (submitting.current) return;
+
+    const digits = phoneNumber.replace(/\D/g, "");
+    if (!digits || !password.trim()) {
+      setErrorMessage(digits ? "비밀번호를 입력해 주세요." : "전화번호를 입력해 주세요.");
+      return;
+    }
+
+    submitting.current = true;
+    setIsLoading(true);
+    setErrorMessage("");
+    try {
+      const { accessToken, expiresInSeconds, name, schoolName } = await loginAdmin({
+        phoneNumber: digits,
+        password,
+      });
+      saveAdminSession({ accessToken, expiresAt: Date.now() + expiresInSeconds * 1000, name, schoolName });
+      navigate("/admin-main", { replace: true });
+    } catch (error) {
+      setErrorMessage(getAdminLoginErrorMessage(error));
+    } finally {
+      submitting.current = false;
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -37,8 +60,13 @@ export default function AdminLoginForm({ isLoading = false, errorMessage }: Admi
           placeholder="010-0000-0000"
           maxLength={13}
           value={phoneNumber}
+          readOnly={isLoading}
           aria-invalid={isInvalid || undefined}
-          onChange={(event) => setPhoneNumber(formatPhoneNumber(event.target.value))}
+          aria-describedby={isInvalid ? messageId : undefined}
+          onChange={(event) => {
+            setPhoneNumber(formatPhoneNumber(event.target.value));
+            setErrorMessage("");
+          }}
         />
       </Group>
       <Group>
@@ -50,9 +78,13 @@ export default function AdminLoginForm({ isLoading = false, errorMessage }: Admi
             autoComplete="current-password"
             placeholder="비밀번호를 입력해 주세요"
             value={password}
+            readOnly={isLoading}
             aria-invalid={isInvalid || undefined}
             aria-describedby={isInvalid ? messageId : undefined}
-            onChange={(event) => setPassword(event.target.value)}
+            onChange={(event) => {
+              setPassword(event.target.value);
+              setErrorMessage("");
+            }}
           />
           <ToggleButton type="button" onClick={() => setPasswordVisible((previous) => !previous)}>
             {passwordVisible ? "숨기기" : "보기"}

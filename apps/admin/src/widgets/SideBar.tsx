@@ -4,7 +4,7 @@ import { colors } from "../shared/styles/colors";
 
 import { managementMenus } from "../shared/model/navigation";
 
-export default function SideBar() {
+export default function SideBar({ adminName }: { adminName: string }) {
   const { pathname } = useLocation();
   return (
     <Sidebar>
@@ -16,9 +16,9 @@ export default function SideBar() {
           <MenuLink key={menu.path} to={menu.path} $selected={pathname === menu.path}>{menu.name}</MenuLink>
         ))}
       </Navigation>
-      <Profile to="/mypage" aria-label="정은진 선생님 설정">
-        <Avatar aria-hidden="true">정</Avatar>
-        <div><Name>정은진 선생님</Name><Role>학교 관리자</Role></div>
+      <Profile to="/mypage" aria-label={`${adminName} 설정`}>
+        <Avatar aria-hidden="true">{adminName.slice(0, 1)}</Avatar>
+        <div><Name>{adminName}</Name><Role>학교 관리자</Role></div>
       </Profile>
     </Sidebar>
   );
