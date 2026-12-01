@@ -34,7 +34,6 @@ export default function CalendarPage() {
   const [today] = useState(() => startOfDay(new Date()));
   const { viewMonth, goToPreviousMonth, goToNextMonth, goToMonthOf } = useCalendarMonth(today);
   const [selectedDate, setSelectedDate] = useState<Date>(today);
-  const { visibleCategories, toggleCategory } = useScheduleCategoryFilter();
   const [activeScheduleId, setActiveScheduleId] = useState<string | null>(null);
 
   // 명세: 하위 일정은 각각 캘린더 화면 범위(이전·다음 달 칸 포함, 최대 42일)로 조회한다.
@@ -42,6 +41,17 @@ export default function CalendarPage() {
   const academicQuery = useAcademicSchedules(range);
   const assessmentQuery = useAssessmentSchedules(range);
   const birthdayQuery = useBirthdaySchedules(range);
+  // 명세: on/off 설정은 서버에 저장되고, 각 조회 응답의 enabled로 현재 값을 알 수 있다.
+  const {
+    visibleCategories,
+    loadedCategories,
+    toggleCategory,
+    errorMessage: settingErrorMessage,
+  } = useScheduleCategoryFilter({
+    ACADEMIC: academicQuery.data?.enabled,
+    ASSESSMENT: assessmentQuery.data?.enabled,
+    BIRTHDAY: birthdayQuery.data?.enabled,
+  });
   const { academicSchedules, saveDetail, deleteDetail } = useAcademicScheduleDetails(
     academicQuery.data?.schedules ?? NO_ACADEMIC_SCHEDULES,
   );
@@ -54,6 +64,7 @@ export default function CalendarPage() {
     (query) => query.isPending || query.isPlaceholderData,
   );
 
+  // 서버도 off인 일정은 내려주지 않지만, 설정을 바꾸는 중에도 바로 반영되도록 화면에서도 거른다.
   const visibleSchedules = useMemo<Schedule[]>(
     () => [
       // 공휴일은 학사일정 on/off와 관계없이 항상 보여준다.
@@ -99,6 +110,8 @@ export default function CalendarPage() {
         </HeaderLeft>
         <ScheduleCategoryToggles
           visibleCategories={visibleCategories}
+          loadedCategories={loadedCategories}
+          errorMessage={settingErrorMessage}
           onToggle={toggleCategory}
         />
       </Header>

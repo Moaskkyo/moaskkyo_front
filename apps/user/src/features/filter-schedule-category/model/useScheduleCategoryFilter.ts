@@ -1,61 +1,53 @@
-import { useCallback, useState } from "react";
-import { SCHEDULE_CATEGORIES, type ScheduleCategory } from "@/entities/schedule";
+import { useMemo, useState } from "react";
+import type { ScheduleCategory } from "@/entities/schedule";
+import {
+  getUpdateCalendarSettingErrorMessage,
+  useUpdateCalendarSetting,
+} from "@/features/filter-schedule-category/api/useUpdateCalendarSetting";
 
 export type VisibleCategories = Record<ScheduleCategory, boolean>;
 
-const ALL_VISIBLE: VisibleCategories = {
-  ACADEMIC: true,
-  ASSESSMENT: true,
-  BIRTHDAY: true,
-};
-
 /**
- * 명세(on_off): 기본값은 모두 on, 사용자가 바꾸면 영구 저장.
- * 저장 위치는 명세에 없어 우선 localStorage를 쓴다. 서버 설정으로 옮기면 이 파일만 바꾸면 된다 (확인 필요).
+ * 카테고리 on/off 상태. 서버 calendar_setting에 저장돼 로그아웃하거나 기기를 바꿔도 유지된다(명세 on_off).
+ * 설정만 조회하는 API가 없어 각 일정 조회 응답의 enabled를 저장된 값으로 받는다.
+ * 값을 받기 전(로딩·조회 실패)에는 기본값(on)으로 두고 그 토글은 바꿀 수 없게 막는다.
+ * 바꾸는 중에는 요청한 값을 먼저 보여주고, 실패하면 저장된 값으로 돌아간다.
  */
-const STORAGE_KEY = "moaskkyo:calendar:visible-categories";
+export function useScheduleCategoryFilter(savedCategories: Partial<VisibleCategories>) {
+  const updateMutation = useUpdateCalendarSetting();
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const pending = updateMutation.isPending ? updateMutation.variables : undefined;
 
-function isVisibleCategories(value: unknown): value is VisibleCategories {
-  if (typeof value !== "object" || value === null) return false;
-  const record = value as Record<string, unknown>;
-  return SCHEDULE_CATEGORIES.every((category) => typeof record[category] === "boolean");
-}
+  const { ACADEMIC, ASSESSMENT, BIRTHDAY } = savedCategories;
+  const visibleCategories = useMemo<VisibleCategories>(() => {
+    const saved = {
+      ACADEMIC: ACADEMIC ?? true,
+      ASSESSMENT: ASSESSMENT ?? true,
+      BIRTHDAY: BIRTHDAY ?? true,
+    };
+    return pending ? { ...saved, [pending.category]: pending.visible } : saved;
+  }, [ACADEMIC, ASSESSMENT, BIRTHDAY, pending]);
 
-function loadVisibleCategories(): VisibleCategories {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw === null) return ALL_VISIBLE;
-    const parsed: unknown = JSON.parse(raw);
-    if (!isVisibleCategories(parsed)) {
-      console.warn("[filter-schedule-category] 저장된 토글 상태 형식이 올바르지 않아 기본값을 사용합니다.");
-      return ALL_VISIBLE;
-    }
-    return parsed;
-  } catch (error) {
-    console.warn("[filter-schedule-category] 토글 상태를 불러오지 못해 기본값을 사용합니다.", error);
-    return ALL_VISIBLE;
-  }
-}
+  // 서버에서 저장된 값을 받은 카테고리만 바꿀 수 있다.
+  const loadedCategories = useMemo<VisibleCategories>(
+    () => ({
+      ACADEMIC: ACADEMIC !== undefined,
+      ASSESSMENT: ASSESSMENT !== undefined,
+      BIRTHDAY: BIRTHDAY !== undefined,
+    }),
+    [ACADEMIC, ASSESSMENT, BIRTHDAY],
+  );
 
-function saveVisibleCategories(value: VisibleCategories): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(value));
-  } catch (error) {
-    console.warn("[filter-schedule-category] 토글 상태를 저장하지 못했습니다.", error);
-  }
-}
+  const toggleCategory = (category: ScheduleCategory) => {
+    if (!loadedCategories[category]) return;
+    // 응답을 받기 전에는 다음 토글을 받지 않는다. (요청한 값 표시가 서로 섞이지 않도록)
+    if (updateMutation.isPending) return;
+    setErrorMessage(null);
+    updateMutation.mutate(
+      { category, visible: !visibleCategories[category] },
+      { onError: (error) => setErrorMessage(getUpdateCalendarSettingErrorMessage(error)) },
+    );
+  };
 
-/** 카테고리 토글 상태. on인 카테고리만 조회 대상에 포함한다. */
-export function useScheduleCategoryFilter() {
-  const [visibleCategories, setVisibleCategories] = useState<VisibleCategories>(loadVisibleCategories);
-
-  const toggleCategory = useCallback((category: ScheduleCategory) => {
-    setVisibleCategories((current) => {
-      const next = { ...current, [category]: !current[category] };
-      saveVisibleCategories(next);
-      return next;
-    });
-  }, []);
-
-  return { visibleCategories, toggleCategory };
+  return { visibleCategories, loadedCategories, toggleCategory, errorMessage };
 }
