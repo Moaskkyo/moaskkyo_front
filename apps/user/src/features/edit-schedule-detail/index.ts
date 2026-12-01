@@ -8,5 +8,6 @@ export type { ScheduleDetailFormMode } from "@/features/edit-schedule-detail/ui/
 export { default as ScheduleDetailForm } from "@/features/edit-schedule-detail/ui/ScheduleDetailForm";
 export {
   getCreateCalendarDetailErrorMessage,
+  isCreateCalendarDetailConflict,
   useCreateCalendarDetail,
 } from "@/features/edit-schedule-detail/api/useCreateCalendarDetail";

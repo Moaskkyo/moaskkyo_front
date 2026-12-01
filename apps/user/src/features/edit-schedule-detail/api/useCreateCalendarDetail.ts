@@ -5,10 +5,13 @@ import postCalendarDetail from "@/features/edit-schedule-detail/api/postCalendar
 
 const CONFLICT_STATUS = 409;
 
+/** 명세: 이미 메모를 등록한 일정이면 409를 받는다. (다른 탭·기기에서 먼저 등록한 경우) */
+export const isCreateCalendarDetailConflict = (error: unknown) =>
+  isAxiosError(error) && error.response?.status === CONFLICT_STATUS;
+
 export const getCreateCalendarDetailErrorMessage = (error: unknown) => {
   const status = isAxiosError(error) ? error.response?.status : undefined;
 
-  if (status === CONFLICT_STATUS) return "이미 메모를 등록한 일정이에요.";
   if (status === 400) return "상세 내용을 확인해 주세요.";
   if (status === 401) return "로그인이 필요해요.";
   if (status === 403) return "학생만 상세 내용을 등록할 수 있어요.";
@@ -21,11 +24,9 @@ export const useCreateCalendarDetail = () => {
   const refetchDetail = () =>
     queryClient.invalidateQueries({ queryKey: SCHEDULE_DETAIL_QUERY_KEY });
 
-  // 이미 등록한 메모가 있으면 다시 받아와 그 메모를 보여준다.
+  // 이미 등록한 메모가 있으면 다시 받아온다. 받아온 뒤에 mutate의 onError가 불려, 폼을 닫으면 그 메모가 바로 보인다.
   const refetchDetailIfConflict = (error: unknown) => {
-    if (isAxiosError(error) && error.response?.status === CONFLICT_STATUS) {
-      return refetchDetail();
-    }
+    if (isCreateCalendarDetailConflict(error)) return refetchDetail();
   };
 
   return useMutation({

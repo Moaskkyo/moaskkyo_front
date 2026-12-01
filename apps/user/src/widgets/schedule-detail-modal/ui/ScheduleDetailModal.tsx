@@ -8,6 +8,7 @@ import {
 } from "@/entities/schedule";
 import {
   getCreateCalendarDetailErrorMessage,
+  isCreateCalendarDetailConflict,
   ScheduleDetailForm,
   useCreateCalendarDetail,
   type ScheduleDetailFormMode,
@@ -35,6 +36,8 @@ export default function ScheduleDetailModal({ schedule, onClose }: ScheduleDetai
   const createMutation = useCreateCalendarDetail();
   const [editMode, setEditMode] = useState<ScheduleDetailFormMode | null>(null);
   const [submitErrorMessage, setSubmitErrorMessage] = useState<string | null>(null);
+  // 등록하려 했는데 이미 메모가 있었을 때(409) 조회 화면에 띄우는 안내.
+  const [isConflictNoticeVisible, setIsConflictNoticeVisible] = useState(false);
   const isSubmitting = createMutation.isPending;
   const { data: ddayData } = useDdays();
   const addDdayMutation = useAddDday();
@@ -73,6 +76,7 @@ export default function ScheduleDetailModal({ schedule, onClose }: ScheduleDetai
 
   const openForm = (mode: ScheduleDetailFormMode) => {
     setSubmitErrorMessage(null);
+    setIsConflictNoticeVisible(false);
     setEditMode(mode);
   };
 
@@ -82,6 +86,16 @@ export default function ScheduleDetailModal({ schedule, onClose }: ScheduleDetai
     setEditMode(null);
   };
 
+  // 이미 메모가 있으면 폼에 남아 있어도 할 일이 없으니, 폼을 닫고 다시 받아온 메모와 안내를 보여준다.
+  const handleCreateError = (error: unknown) => {
+    if (isCreateCalendarDetailConflict(error)) {
+      setEditMode(null);
+      setIsConflictNoticeVisible(true);
+      return;
+    }
+    setSubmitErrorMessage(getCreateCalendarDetailErrorMessage(error));
+  };
+
   const handleSubmit = (value: string) => {
     if (!canEditDetail(schedule) || isSubmitting) return;
     setSubmitErrorMessage(null);
@@ -89,7 +103,7 @@ export default function ScheduleDetailModal({ schedule, onClose }: ScheduleDetai
       { neisKey: schedule.neisKey, content: value },
       {
         onSuccess: () => setEditMode(null),
-        onError: (error) => setSubmitErrorMessage(getCreateCalendarDetailErrorMessage(error)),
+        onError: handleCreateError,
       },
     );
   };
@@ -116,6 +130,9 @@ export default function ScheduleDetailModal({ schedule, onClose }: ScheduleDetai
         />
       ) : (
         <>
+          {isConflictNoticeVisible && (
+            <Notice role="alert">이미 등록된 메모가 있어요. 등록된 메모를 불러왔어요.</Notice>
+          )}
           <DetailBox>
             <DetailLabel>상세 내용</DetailLabel>
             {renderDetail()}
@@ -145,6 +162,17 @@ export default function ScheduleDetailModal({ schedule, onClose }: ScheduleDetai
     </Modal>
   );
 }
+
+const Notice = styled.p`
+  margin: 0 0 12px;
+  padding: 12px 16px;
+  background-color: ${colors.primarySoft};
+  border-radius: 12px;
+  color: ${colors.primaryStrong};
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+`;
 
 const DetailBox = styled.div`
   display: flex;
