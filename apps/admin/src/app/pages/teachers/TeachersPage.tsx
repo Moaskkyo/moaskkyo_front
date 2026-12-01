@@ -22,7 +22,7 @@ export default function TeachersPage() {
   const allTeachers = showTeachers ? list.data ?? [] : [];
   const keyword = query.trim();
   const teachers = allTeachers.filter((teacher) =>
-    teacher.displayName.includes(keyword) && (!floor || String(teacher.floor) === floor));
+    teacher.displayName.startsWith(keyword) && (!floor || String(teacher.floor) === floor));
   const floors = [...new Set(allTeachers.flatMap(({ floor }) => floor === null ? [] : [floor]))]
     .sort((a, b) => a - b)
     .map(String);
