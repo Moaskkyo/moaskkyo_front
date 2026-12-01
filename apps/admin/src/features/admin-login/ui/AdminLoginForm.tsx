@@ -36,13 +36,19 @@ export default function AdminLoginForm() {
     setIsLoading(true);
     setErrorMessage("");
     try {
-      const { accessToken, expiresInSeconds, name, schoolName } = await loginAdmin({
-        phoneNumber: digits,
-        password,
-      });
+      const { accessToken, expiresInSeconds, refreshToken, refreshExpiresInSeconds, name, schoolName } =
+        await loginAdmin({ phoneNumber: digits, password });
       // 만료 등으로 로그아웃 처리 없이 돌아온 경우에도 이전 계정의 캐시가 남지 않게 한다.
       queryClient.clear();
-      saveAdminSession({ accessToken, expiresAt: Date.now() + expiresInSeconds * 1000, name, schoolName });
+      const now = Date.now();
+      saveAdminSession({
+        accessToken,
+        expiresAt: now + expiresInSeconds * 1000,
+        refreshToken,
+        refreshExpiresAt: now + refreshExpiresInSeconds * 1000,
+        name,
+        schoolName,
+      });
       navigate("/admin-main", { replace: true });
     } catch (error) {
       setErrorMessage(getAdminLoginErrorMessage(error));

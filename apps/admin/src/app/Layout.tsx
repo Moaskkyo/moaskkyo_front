@@ -12,7 +12,7 @@ export default function Layout() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const expiresAt = session?.expiresAt;
+  const expiresAt = session?.refreshExpiresAt;
 
   useEffect(() => {
     if (!expiresAt) return;

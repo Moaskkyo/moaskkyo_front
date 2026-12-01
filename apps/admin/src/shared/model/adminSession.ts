@@ -1,8 +1,10 @@
 const storageKey = "moaskkyo.admin.session";
 
-interface AdminSession {
+export interface AdminSession {
   accessToken: string;
   expiresAt: number;
+  refreshToken: string;
+  refreshExpiresAt: number;
   name: string;
   schoolName: string;
 }
@@ -13,7 +15,9 @@ export function readAdminSession(): AdminSession | null {
     if (
       session &&
       typeof session.accessToken === "string" && session.accessToken &&
-      typeof session.expiresAt === "number" && session.expiresAt > Date.now() &&
+      typeof session.expiresAt === "number" &&
+      typeof session.refreshToken === "string" && session.refreshToken &&
+      typeof session.refreshExpiresAt === "number" && session.refreshExpiresAt > Date.now() &&
       typeof session.name === "string" && typeof session.schoolName === "string"
     ) {
       return session;
