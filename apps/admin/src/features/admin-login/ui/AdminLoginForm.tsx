@@ -1,4 +1,5 @@
 import styled from "@emotion/styled";
+import { useQueryClient } from "@tanstack/react-query";
 import { useId, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { TextInput } from "../../../shared/FormControls";
@@ -18,6 +19,7 @@ export default function AdminLoginForm() {
   const [errorMessage, setErrorMessage] = useState("");
   const submitting = useRef(false);
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const isInvalid = Boolean(errorMessage);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -38,6 +40,8 @@ export default function AdminLoginForm() {
         phoneNumber: digits,
         password,
       });
+      // 만료 등으로 로그아웃 처리 없이 돌아온 경우에도 이전 계정의 캐시가 남지 않게 한다.
+      queryClient.clear();
       saveAdminSession({ accessToken, expiresAt: Date.now() + expiresInSeconds * 1000, name, schoolName });
       navigate("/admin-main", { replace: true });
     } catch (error) {

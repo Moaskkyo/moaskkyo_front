@@ -1,4 +1,5 @@
 import styled from "@emotion/styled";
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import SideBar from "../widgets/SideBar";
@@ -10,16 +11,19 @@ export default function Layout() {
   const session = readAdminSession();
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const expiresAt = session?.expiresAt;
 
   useEffect(() => {
     if (!expiresAt) return;
     const timer = window.setTimeout(() => {
       clearAdminSession();
+      // 다른 계정으로 다시 로그인했을 때 이전 계정의 데이터가 보이지 않도록 캐시를 비운다.
+      queryClient.clear();
       navigate("/login", { replace: true });
     }, Math.max(0, expiresAt - Date.now()));
     return () => window.clearTimeout(timer);
-  }, [expiresAt, navigate, pathname]);
+  }, [expiresAt, navigate, pathname, queryClient]);
 
   if (!session) return <Navigate to="/login" replace />;
 
