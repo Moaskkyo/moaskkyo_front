@@ -44,6 +44,8 @@ export default function CalendarPage() {
     academicQuery.data?.schedules ?? NO_ACADEMIC_SCHEDULES,
   );
   const isScheduleError = academicQuery.isError;
+  // 처음 받는 중이거나, 달을 옮겨 이전 달 일정을 임시로 보여주는 중이면 로딩으로 본다.
+  const isScheduleLoading = academicQuery.isPending || academicQuery.isPlaceholderData;
 
   const visibleSchedules = useMemo<Schedule[]>(
     () => [
@@ -97,14 +99,21 @@ export default function CalendarPage() {
         <ErrorMessage role="alert">일정을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.</ErrorMessage>
       )}
       <Body>
-        <CalendarMonth
-          monthDate={viewMonth}
-          today={today}
-          selectedDate={selectedDate}
-          schedules={visibleSchedules}
-          onSelectDate={setSelectedDate}
-          onSelectSchedule={openScheduleDetail}
-        />
+        <CalendarArea aria-busy={isScheduleLoading}>
+          <CalendarMonth
+            monthDate={viewMonth}
+            today={today}
+            selectedDate={selectedDate}
+            schedules={visibleSchedules}
+            onSelectDate={setSelectedDate}
+            onSelectSchedule={openScheduleDetail}
+          />
+          {isScheduleLoading && (
+            <LoadingOverlay>
+              <LoadingMessage role="status">일정을 불러오는 중입니다...</LoadingMessage>
+            </LoadingOverlay>
+          )}
+        </CalendarArea>
         <ScheduleDayDetail
           date={selectedDate}
           schedules={visibleSchedules}
@@ -164,4 +173,32 @@ const Body = styled.div`
   grid-template-columns: minmax(0, 1fr) 344px;
   gap: 24px;
   flex: 1;
+`;
+
+/** 달력 위에 로딩 표시를 겹치기 위한 영역. grid라 안의 달력이 전처럼 높이를 채운다. */
+const CalendarArea = styled.div`
+  position: relative;
+  display: grid;
+  min-width: 0;
+`;
+
+const LoadingOverlay = styled.div`
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(255, 255, 255, 0.6);
+  border-radius: 16px;
+`;
+
+const LoadingMessage = styled.p`
+  margin: 0;
+  padding: 10px 16px;
+  background-color: ${colors.surface};
+  border: 1px solid ${colors.border};
+  border-radius: 999px;
+  color: ${colors.textSecondary};
+  font-size: 14px;
+  font-weight: 600;
 `;
