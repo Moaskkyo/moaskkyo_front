@@ -32,6 +32,8 @@ export async function loginAdmin(credentials: AdminLoginRequest) {
   if (
     typeof data?.accessToken !== "string" || !data.accessToken ||
     !Number.isFinite(data.expiresInSeconds) || data.expiresInSeconds <= 0 ||
+    typeof data.refreshToken !== "string" || !data.refreshToken ||
+    !Number.isFinite(data.refreshExpiresInSeconds) || data.refreshExpiresInSeconds <= 0 ||
     typeof data.name !== "string" || typeof data.schoolName !== "string"
   ) {
     throw new Error("Invalid login response");
