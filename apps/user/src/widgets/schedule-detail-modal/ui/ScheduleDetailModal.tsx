@@ -1,7 +1,19 @@
 import styled from "@emotion/styled";
 import { useState } from "react";
-import { getScheduleTitle, useScheduleDetail, type ScheduleWithDetail } from "@/entities/schedule";
+import {
+  canEditDetail,
+  getScheduleTitle,
+  useScheduleDetail,
+  type ScheduleWithDetail,
+} from "@/entities/schedule";
+import {
+  getCreateCalendarDetailErrorMessage,
+  ScheduleDetailForm,
+  useCreateCalendarDetail,
+  type ScheduleDetailFormMode,
+} from "@/features/edit-schedule-detail";
 import { getAddDdayErrorMessage, useAddDday, useDdays } from "@/features/my-dday";
+import Button from "@/shared/Button";
 import Modal from "@/shared/Modal";
 import { toDateKey } from "@/shared/lib/date";
 import { colors } from "@/shared/styles/colors";
@@ -14,11 +26,16 @@ interface ScheduleDetailModalProps {
 
 /**
  * 특정 일정 클릭 → 상세 내용 조회(명세 detail_read).
- * 수행평가·등록 학사일정은 관리자가 쓴 내용을, NEIS 학사일정은 내 메모를 보여준다. 학사일정은 D-day 영역을 보여준다.
+ * 수행평가·등록 학사일정은 관리자가 쓴 내용을, NEIS 학사일정은 내 메모를 보여준다.
+ * NEIS 학사일정만 메모 등록/수정/삭제 버튼을, 학사일정은 D-day 영역을 보여준다. 등록·수정 후에는 바로 조회 화면으로 돌아간다.
  */
 export default function ScheduleDetailModal({ schedule, onClose }: ScheduleDetailModalProps) {
   const title = getScheduleTitle(schedule);
   const { data: detail, isLoading: isDetailLoading } = useScheduleDetail(schedule);
+  const createMutation = useCreateCalendarDetail();
+  const [editMode, setEditMode] = useState<ScheduleDetailFormMode | null>(null);
+  const [submitErrorMessage, setSubmitErrorMessage] = useState<string | null>(null);
+  const isSubmitting = createMutation.isPending;
   const { data: ddayData } = useDdays();
   const addDdayMutation = useAddDday();
   // 서버는 같은 제목·같은 날짜를 같은 D-day로 본다.
@@ -48,9 +65,34 @@ export default function ScheduleDetailModal({ schedule, onClose }: ScheduleDetai
     );
   };
 
-  // D-day는 학사일정이면 추가할 수 있다.
+  // 메모는 NEIS 학사일정에만 쓸 수 있지만, D-day는 학사일정이면 추가할 수 있다.
+  const isEditable = canEditDetail(schedule);
   const canAddDday = schedule.category === "ACADEMIC";
   const content = detail?.content ?? null;
+  const hasDetail = content !== null && content.length > 0;
+
+  const openForm = (mode: ScheduleDetailFormMode) => {
+    setSubmitErrorMessage(null);
+    setEditMode(mode);
+  };
+
+  // 요청 중에는 결과가 화면과 어긋나지 않도록 닫지 않는다.
+  const closeForm = () => {
+    if (isSubmitting) return;
+    setEditMode(null);
+  };
+
+  const handleSubmit = (value: string) => {
+    if (!canEditDetail(schedule) || isSubmitting) return;
+    setSubmitErrorMessage(null);
+    createMutation.mutate(
+      { neisKey: schedule.neisKey, content: value },
+      {
+        onSuccess: () => setEditMode(null),
+        onError: (error) => setSubmitErrorMessage(getCreateCalendarDetailErrorMessage(error)),
+      },
+    );
+  };
 
   const renderDetail = () => {
     if (!detail) {
@@ -58,29 +100,46 @@ export default function ScheduleDetailModal({ schedule, onClose }: ScheduleDetai
         <DetailEmpty>{isDetailLoading ? "불러오는 중입니다..." : "불러오지 못했습니다"}</DetailEmpty>
       );
     }
-    if (content === null || content.length === 0) {
-      return <DetailEmpty>상세 내용이 없습니다.</DetailEmpty>;
-    }
+    if (!hasDetail) return <DetailEmpty>상세 내용이 없습니다.</DetailEmpty>;
     return <DetailContent>{content}</DetailContent>;
   };
 
   return (
     <Modal title={title} ariaLabel={`${title} 상세 내용`} onClose={onClose}>
-      <DetailBox>
-        <DetailLabel>상세 내용</DetailLabel>
-        {renderDetail()}
-      </DetailBox>
-
-      {canAddDday && (
+      {editMode ? (
+        <ScheduleDetailForm
+          mode={editMode}
+          isSubmitting={isSubmitting}
+          submitErrorMessage={submitErrorMessage}
+          onCancel={closeForm}
+          onSubmit={handleSubmit}
+        />
+      ) : (
         <>
-          <Divider />
-          <DdaySection
-            isAdded={isDdayAdded}
-            isAdding={addDdayMutation.isPending}
-            showSuccessMessage={isDdayJustAdded}
-            errorMessage={ddayErrorMessage}
-            onAdd={handleAddDday}
-          />
+          <DetailBox>
+            <DetailLabel>상세 내용</DetailLabel>
+            {renderDetail()}
+          </DetailBox>
+
+          {/* 상세 내용을 받아온 뒤에만 버튼을 보여준다. (불러오는 중에 등록 버튼이 보이지 않도록) */}
+          {isEditable && detail && !hasDetail && (
+            <ActionRow>
+              <Button text="상세 내용 등록" width="100%" onClick={() => openForm("create")} />
+            </ActionRow>
+          )}
+
+          {canAddDday && (
+            <>
+              <Divider />
+              <DdaySection
+                isAdded={isDdayAdded}
+                isAdding={addDdayMutation.isPending}
+                showSuccessMessage={isDdayJustAdded}
+                errorMessage={ddayErrorMessage}
+                onAdd={handleAddDday}
+              />
+            </>
+          )}
         </>
       )}
     </Modal>
@@ -117,6 +176,14 @@ const DetailEmpty = styled.p`
   color: ${colors.textMuted};
   font-size: 15px;
   line-height: 22px;
+`;
+
+const ActionRow = styled.div`
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 12px;
+  margin-top: 12px;
 `;
 
 const Divider = styled.hr`
