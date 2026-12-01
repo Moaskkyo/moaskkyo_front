@@ -5,21 +5,19 @@ import Input from "@/shared/Input";
 import { formatPhoneNumber } from "@/shared/lib/phone";
 import Title from "@/shared/Title";
 import { colors } from "@/shared/styles/colors";
+import { getLoginErrorMessage, useLogin } from "@/features/login/api/useLogin";
 
-interface LoginFormProps {
-  isLoading?: boolean;
-  errorMessage?: string;
-}
-
-export default function LoginForm({ isLoading = false, errorMessage }: LoginFormProps) {
+export default function LoginForm() {
   const [phoneNumber, setPhoneNumber] = useState("");
   const [password, setPassword] = useState("");
-  const isInvalid = Boolean(errorMessage);
   const navigate = useNavigate();
+  const { mutate, isPending, error } = useLogin();
+  const errorMessage = error ? getLoginErrorMessage(error) : undefined;
+  const isInvalid = Boolean(errorMessage);
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    navigate("/home");
+    mutate({ phoneNumber, password }, { onSuccess: () => navigate("/home") });
   };
 
   return (
@@ -45,8 +43,8 @@ export default function LoginForm({ isLoading = false, errorMessage }: LoginForm
           value={password}
           onChange={(event) => setPassword(event.target.value)}
         />
-        <SubmitButton type="submit" disabled={isLoading}>
-          {isLoading ? "로그인 중..." : "로그인"}
+        <SubmitButton type="submit" disabled={isPending}>
+          {isPending ? "로그인 중..." : "로그인"}
         </SubmitButton>
       </Form>
       <Footer>
