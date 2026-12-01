@@ -2,9 +2,9 @@ import styled from "@emotion/styled";
 import { useCallback, useMemo, useState } from "react";
 import {
   hasDetailView,
-  mockAssessmentSchedules,
   mockBirthdaySchedules,
   useAcademicSchedules,
+  useAssessmentSchedules,
   type AcademicSchedule,
   type Schedule,
 } from "@/entities/schedule";
@@ -40,12 +40,16 @@ export default function CalendarPage() {
   // 명세: 하위 일정은 각각 캘린더 화면 범위(이전·다음 달 칸 포함, 최대 42일)로 조회한다.
   const range = useMemo(() => getMonthGridRange(viewMonth), [viewMonth]);
   const academicQuery = useAcademicSchedules(range);
+  const assessmentQuery = useAssessmentSchedules(range);
   const { academicSchedules, saveDetail, deleteDetail } = useAcademicScheduleDetails(
     academicQuery.data?.schedules ?? NO_ACADEMIC_SCHEDULES,
   );
-  const isScheduleError = academicQuery.isError;
+  const assessmentSchedules = assessmentQuery.data?.schedules;
+  const isScheduleError = academicQuery.isError || assessmentQuery.isError;
   // 처음 받는 중이거나, 달을 옮겨 이전 달 일정을 임시로 보여주는 중이면 로딩으로 본다.
-  const isScheduleLoading = academicQuery.isPending || academicQuery.isPlaceholderData;
+  const isScheduleLoading = [academicQuery, assessmentQuery].some(
+    (query) => query.isPending || query.isPlaceholderData,
+  );
 
   const visibleSchedules = useMemo<Schedule[]>(
     () => [
@@ -53,10 +57,10 @@ export default function CalendarPage() {
       ...(visibleCategories.ACADEMIC
         ? academicSchedules
         : academicSchedules.filter((schedule) => schedule.type === "HOLIDAY")),
-      ...(visibleCategories.ASSESSMENT ? mockAssessmentSchedules : []),
+      ...(visibleCategories.ASSESSMENT ? (assessmentSchedules ?? []) : []),
       ...(visibleCategories.BIRTHDAY ? mockBirthdaySchedules : []),
     ],
-    [visibleCategories, academicSchedules],
+    [visibleCategories, academicSchedules, assessmentSchedules],
   );
 
   // 모달은 현재 보이는 일정 목록에서 찾는다. 토글로 숨겨지거나 상세가 바뀌면 그대로 반영된다.

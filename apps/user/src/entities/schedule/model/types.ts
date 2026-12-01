@@ -43,10 +43,13 @@ export interface RegisteredAcademicSchedule extends AcademicScheduleBase {
 
 export type AcademicSchedule = HolidaySchedule | NeisSchedule | RegisteredAcademicSchedule;
 
-/** 수행평가 일정 조회 출력: 날짜에 따른 수행평가 이름. 상세 내용은 조회만 가능. */
+/** 내 반이 대상인 현재 학년도 수행평가. 상세 내용은 관리자가 작성하고 학생은 조회만 한다. */
 export interface AssessmentSchedule extends ScheduleBase {
   category: "ASSESSMENT";
+  assessmentId: number;
+  /** 선생님이 정한 수행평가 제목. 과목명은 붙이지 않는다. */
   title: string;
+  /** 일정 상세 내용. 목록 응답에는 없어 null로 받는다. */
   detail: string | null;
 }
 
@@ -98,4 +101,22 @@ export interface AcademicSchedulesResponse {
   /** 학사일정 표시 설정. false면 schedules에 공휴일만 있다. */
   enabled: boolean;
   schedules: AcademicScheduleItem[];
+}
+
+/* ---------- API 응답 (GET /api/calendar/assessments) ---------- */
+
+export interface AssessmentScheduleItem {
+  assessmentId: number;
+  subjectName: string;
+  title: string;
+  startDate: string;
+  endDate: string;
+}
+
+export interface AssessmentSchedulesResponse {
+  startDate: string;
+  endDate: string;
+  /** 수행평가 표시 설정. false면 assessments는 빈 배열이다. */
+  enabled: boolean;
+  assessments: AssessmentScheduleItem[];
 }
