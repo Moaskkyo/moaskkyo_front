@@ -4,3 +4,8 @@ export interface CreateCalendarDetailRequest {
   neisKey: string;
   content: string;
 }
+
+/** PATCH /api/calendar/details/{calendarDetailId} 요청. 메모가 연결된 일정(neisKey)은 바꿀 수 없다. */
+export interface UpdateCalendarDetailRequest {
+  content: string;
+}

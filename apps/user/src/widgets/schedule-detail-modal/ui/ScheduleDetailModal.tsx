@@ -8,9 +8,12 @@ import {
 } from "@/entities/schedule";
 import {
   getCreateCalendarDetailErrorMessage,
+  getUpdateCalendarDetailErrorMessage,
+  isCalendarDetailNotFoundError,
   isCreateCalendarDetailConflict,
   ScheduleDetailForm,
   useCreateCalendarDetail,
+  useUpdateCalendarDetail,
   type ScheduleDetailFormMode,
 } from "@/features/edit-schedule-detail";
 import { getAddDdayErrorMessage, useAddDday, useDdays } from "@/features/my-dday";
@@ -19,6 +22,10 @@ import Modal from "@/shared/Modal";
 import { toDateKey } from "@/shared/lib/date";
 import { colors } from "@/shared/styles/colors";
 import DdaySection from "@/widgets/schedule-detail-modal/ui/DdaySection";
+
+// 등록·수정하려는데 서버 메모가 이미 바뀌어 있을 때, 폼을 닫고 조회 화면에 띄우는 안내.
+const CONFLICT_NOTICE = "이미 등록된 메모가 있어요. 등록된 메모를 불러왔어요.";
+const NOT_FOUND_NOTICE = "메모가 이미 삭제됐어요. 필요하면 다시 등록해 주세요.";
 
 interface ScheduleDetailModalProps {
   schedule: ScheduleWithDetail;
@@ -34,11 +41,11 @@ export default function ScheduleDetailModal({ schedule, onClose }: ScheduleDetai
   const title = getScheduleTitle(schedule);
   const { data: detail, isLoading: isDetailLoading } = useScheduleDetail(schedule);
   const createMutation = useCreateCalendarDetail();
+  const updateMutation = useUpdateCalendarDetail();
   const [editMode, setEditMode] = useState<ScheduleDetailFormMode | null>(null);
   const [submitErrorMessage, setSubmitErrorMessage] = useState<string | null>(null);
-  // 등록하려 했는데 이미 메모가 있었을 때(409) 조회 화면에 띄우는 안내.
-  const [isConflictNoticeVisible, setIsConflictNoticeVisible] = useState(false);
-  const isSubmitting = createMutation.isPending;
+  const [noticeMessage, setNoticeMessage] = useState<string | null>(null);
+  const isSubmitting = createMutation.isPending || updateMutation.isPending;
   const { data: ddayData } = useDdays();
   const addDdayMutation = useAddDday();
   // 서버는 같은 제목·같은 날짜를 같은 D-day로 본다.
@@ -72,11 +79,12 @@ export default function ScheduleDetailModal({ schedule, onClose }: ScheduleDetai
   const isEditable = canEditDetail(schedule);
   const canAddDday = schedule.category === "ACADEMIC";
   const content = detail?.content ?? null;
+  const calendarDetailId = detail?.calendarDetailId ?? null;
   const hasDetail = content !== null && content.length > 0;
 
   const openForm = (mode: ScheduleDetailFormMode) => {
     setSubmitErrorMessage(null);
-    setIsConflictNoticeVisible(false);
+    setNoticeMessage(null);
     setEditMode(mode);
   };
 
@@ -86,23 +94,53 @@ export default function ScheduleDetailModal({ schedule, onClose }: ScheduleDetai
     setEditMode(null);
   };
 
-  // 이미 메모가 있으면 폼에 남아 있어도 할 일이 없으니, 폼을 닫고 다시 받아온 메모와 안내를 보여준다.
+  // 서버 메모가 이미 바뀌어 폼에 남아 있어도 할 일이 없으면, 폼을 닫고 다시 받아온 메모와 안내를 보여준다.
+  const closeFormWithNotice = (message: string) => {
+    setEditMode(null);
+    setNoticeMessage(message);
+  };
+
   const handleCreateError = (error: unknown) => {
     if (isCreateCalendarDetailConflict(error)) {
-      setEditMode(null);
-      setIsConflictNoticeVisible(true);
+      closeFormWithNotice(CONFLICT_NOTICE);
       return;
     }
     setSubmitErrorMessage(getCreateCalendarDetailErrorMessage(error));
   };
 
+  const handleUpdateError = (error: unknown) => {
+    if (isCalendarDetailNotFoundError(error)) {
+      closeFormWithNotice(NOT_FOUND_NOTICE);
+      return;
+    }
+    setSubmitErrorMessage(getUpdateCalendarDetailErrorMessage(error));
+  };
+
   const handleSubmit = (value: string) => {
     if (!canEditDetail(schedule) || isSubmitting) return;
     setSubmitErrorMessage(null);
+    const onSuccess = () => setEditMode(null);
+
+    if (editMode === "update") {
+      // 수정하는 사이 메모가 지워져 다시 받아왔다면 수정할 대상이 없다.
+      if (calendarDetailId === null) {
+        closeFormWithNotice(NOT_FOUND_NOTICE);
+        return;
+      }
+      updateMutation.mutate(
+        { calendarDetailId, content: value },
+        {
+          onSuccess,
+          onError: handleUpdateError,
+        },
+      );
+      return;
+    }
+
     createMutation.mutate(
       { neisKey: schedule.neisKey, content: value },
       {
-        onSuccess: () => setEditMode(null),
+        onSuccess,
         onError: handleCreateError,
       },
     );
@@ -123,6 +161,7 @@ export default function ScheduleDetailModal({ schedule, onClose }: ScheduleDetai
       {editMode ? (
         <ScheduleDetailForm
           mode={editMode}
+          initialValue={editMode === "update" ? (content ?? "") : ""}
           isSubmitting={isSubmitting}
           submitErrorMessage={submitErrorMessage}
           onCancel={closeForm}
@@ -130,14 +169,19 @@ export default function ScheduleDetailModal({ schedule, onClose }: ScheduleDetai
         />
       ) : (
         <>
-          {isConflictNoticeVisible && (
-            <Notice role="alert">이미 등록된 메모가 있어요. 등록된 메모를 불러왔어요.</Notice>
-          )}
+          {noticeMessage && <Notice role="alert">{noticeMessage}</Notice>}
           <DetailBox>
             <DetailLabel>상세 내용</DetailLabel>
             {renderDetail()}
           </DetailBox>
 
+          {isEditable && hasDetail && (
+            <ActionRow>
+              <OutlineButton type="button" onClick={() => openForm("update")}>
+                상세 내용 수정
+              </OutlineButton>
+            </ActionRow>
+          )}
           {/* 상세 내용을 받아온 뒤에만 버튼을 보여준다. (불러오는 중에 등록 버튼이 보이지 않도록) */}
           {isEditable && detail && !hasDetail && (
             <ActionRow>
@@ -212,6 +256,22 @@ const ActionRow = styled.div`
   grid-auto-columns: 1fr;
   gap: 12px;
   margin-top: 12px;
+`;
+
+const OutlineButton = styled.button<{ $danger?: boolean }>`
+  height: 44px;
+  border: 1px solid ${({ $danger }) => ($danger ? colors.danger : colors.primary)};
+  border-radius: 12px;
+  background-color: ${colors.surface};
+  color: ${({ $danger }) => ($danger ? colors.danger : colors.primaryStrong)};
+  font-size: 14px;
+  font-weight: bold;
+  font-family: inherit;
+  cursor: pointer;
+
+  &:hover {
+    background-color: ${({ $danger }) => ($danger ? colors.dangerSoft : colors.primarySoft)};
+  }
 `;
 
 const Divider = styled.hr`

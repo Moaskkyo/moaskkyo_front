@@ -11,3 +11,8 @@ export {
   isCreateCalendarDetailConflict,
   useCreateCalendarDetail,
 } from "@/features/edit-schedule-detail/api/useCreateCalendarDetail";
+export {
+  getUpdateCalendarDetailErrorMessage,
+  useUpdateCalendarDetail,
+} from "@/features/edit-schedule-detail/api/useUpdateCalendarDetail";
+export { default as isCalendarDetailNotFoundError } from "@/features/edit-schedule-detail/api/isCalendarDetailNotFoundError";
