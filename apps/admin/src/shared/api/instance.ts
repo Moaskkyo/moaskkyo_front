@@ -4,13 +4,10 @@ import { clearAdminSession, readAdminSession, saveAdminSession } from "../model/
 const LOGIN_PATH = "/api/admin/login";
 const REFRESH_PATH = "/api/admin/refresh";
 
-// 개발 환경에서는 Vite proxy(/api)를 거치도록 baseURL을 비운다.
-const baseURL = import.meta.env.DEV ? undefined : import.meta.env.VITE_API_URL;
-
-export const adminApi = axios.create({ baseURL });
+export const adminApi = axios.create({ baseURL: import.meta.env.VITE_API_URL });
 
 // 재발급 요청은 인터셉터를 거치지 않도록 별도 인스턴스로 보낸다.
-const refreshClient = axios.create({ baseURL });
+const refreshClient = axios.create({ baseURL: import.meta.env.VITE_API_URL });
 
 export const getAdminAccessToken = () => readAdminSession()?.accessToken ?? null;
 
