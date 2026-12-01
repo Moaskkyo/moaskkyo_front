@@ -1,4 +1,5 @@
 import axios from "axios";
+import { adminApi } from "../../../shared/api/instance";
 
 interface AdminLoginRequest {
   phoneNumber: string;
@@ -24,8 +25,7 @@ interface AdminLoginErrorResponse {
 }
 
 export async function loginAdmin(credentials: AdminLoginRequest) {
-  const { data } = await axios.post<AdminLoginResponse>("/api/admin/login", credentials, {
-    baseURL: import.meta.env.DEV ? undefined : import.meta.env.VITE_API_URL,
+  const { data } = await adminApi.post<AdminLoginResponse>("/api/admin/login", credentials, {
     timeout: 10000,
   });
 

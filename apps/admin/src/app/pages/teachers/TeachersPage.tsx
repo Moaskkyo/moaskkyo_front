@@ -14,16 +14,16 @@ export default function TeachersPage() {
   const [query, setQuery] = useState("");
   const [floor, setFloor] = useState("");
   const accessToken = getAdminAccessToken();
-  const name = query.trim() || undefined;
-  const allTeachers = useTeachers(accessToken, {});
-  const list = useTeachers(accessToken, { name, floor: floor ? Number(floor) : undefined });
+  const list = useTeachers(accessToken);
   const errorStatus = isAxiosError(list.error) ? list.error.response?.status : undefined;
   const needsLogin = !accessToken || errorStatus === 401;
   const canRetry = list.isError && !needsLogin && errorStatus !== 403;
   const showTeachers = Boolean(accessToken) && list.isSuccess;
-  const teachers = showTeachers ? list.data ?? [] : [];
-  const floorSource = !needsLogin && errorStatus !== 403 && allTeachers.isSuccess ? allTeachers.data : [];
-  const floors = [...new Set(floorSource.flatMap(({ floor }) => floor === null ? [] : [floor]))]
+  const allTeachers = showTeachers ? list.data ?? [] : [];
+  const keyword = query.trim();
+  const teachers = allTeachers.filter((teacher) =>
+    teacher.displayName.startsWith(keyword) && (!floor || String(teacher.floor) === floor));
+  const floors = [...new Set(allTeachers.flatMap(({ floor }) => floor === null ? [] : [floor]))]
     .sort((a, b) => a - b)
     .map(String);
   const searchResults = teachers.map((teacher) => ({
@@ -33,7 +33,7 @@ export default function TeachersPage() {
     floor: teacher.floor === null ? "" : String(teacher.floor),
     office: teacher.officeName ?? "",
   }));
-  const emptyMessage = name || floor ? "검색 조건에 맞는 선생님이 없습니다." : "등록된 선생님이 없습니다.";
+  const emptyMessage = keyword || floor ? "검색 조건에 맞는 선생님이 없습니다." : "등록된 선생님이 없습니다.";
 
   return (
     <Page>

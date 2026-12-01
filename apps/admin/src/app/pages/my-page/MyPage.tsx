@@ -1,4 +1,5 @@
 import styled from "@emotion/styled";
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import type { MouseEvent } from "react";
 import { useNavigate } from "react-router-dom";
@@ -13,6 +14,7 @@ const schoolCode = "ABCD12";
 
 export default function MyPage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const adminName = readAdminSession()?.name;
   const [passwordDialogOpen, setPasswordDialogOpen] = useState(false);
   const [copyStatus, setCopyStatus] = useState("");
@@ -90,6 +92,7 @@ export default function MyPage() {
       <Footer>
         <LogoutButton type="button" onClick={() => {
           clearAdminSession();
+          queryClient.clear();
           navigate("/login", { replace: true });
         }}>로그아웃</LogoutButton>
       </Footer>
