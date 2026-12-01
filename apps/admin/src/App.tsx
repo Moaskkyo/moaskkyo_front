@@ -25,11 +25,11 @@ function App() {
           <Route path="/locations" element={<LocationsPage />} />
           <Route path="/calendar" element={<CalendarPage />} />
           <Route path="/school-hours" element={<SchoolHoursPage />} />
-          <Route path="/mypage" element={<MyPage />} />
+          <Route path="/setting" element={<MyPage />} />
           <Route path="/assessments" element={<AssessmentsPage />} />
           <Route path="/exam-timetable" element={<ExamTimetablePage />} />
           <Route path="/study-supervision" element={<StudySupervisionPage />} />
-          {managementMenus.filter((menu) => !["/teachers", "/locations", "/calendar", "/school-hours", "/mypage", "/assessments", "/exam-timetable", "/study-supervision"].includes(menu.path)).map((menu) => <Route key={menu.path} path={menu.path} element={<ManagementPage title={menu.name} />} />)}
+          {managementMenus.filter((menu) => !["/teachers", "/locations", "/calendar", "/school-hours", "/setting", "/assessments", "/exam-timetable", "/study-supervision"].includes(menu.path)).map((menu) => <Route key={menu.path} path={menu.path} element={<ManagementPage title={menu.name} />} />)}
         </Route>
       </Routes>
     </BrowserRouter>

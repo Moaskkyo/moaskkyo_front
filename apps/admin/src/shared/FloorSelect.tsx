@@ -5,16 +5,17 @@ import { colors } from "./styles/colors";
 interface FloorSelectProps {
   id?: string;
   value: string;
+  floors: string[];
   onChange: (value: string) => void;
   includeAll?: boolean;
   label: string;
   compact?: boolean;
 }
 
-export default function FloorSelect({ id, value, onChange, includeAll = false, label, compact = false }: FloorSelectProps) {
+export default function FloorSelect({ id, value, floors, onChange, includeAll = false, label, compact = false }: FloorSelectProps) {
   const generatedId = useId();
   const listId = `${generatedId}-options`;
-  const options = includeAll ? ["", "2", "3", "4"] : ["2", "3", "4"];
+  const options = includeAll ? ["", ...floors] : floors;
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const root = useRef<HTMLDivElement>(null);
@@ -44,7 +45,7 @@ export default function FloorSelect({ id, value, onChange, includeAll = false, l
   return <Root ref={root} onBlur={(event) => {
     if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
   }}>
-    <Trigger id={id} ref={trigger} type="button" $compact={compact} $placeholder={!value && !includeAll}
+    <Trigger id={id} ref={trigger} type="button" disabled={!floors.length && !value} $compact={compact} $placeholder={!value && !includeAll}
       aria-label={label} aria-haspopup="listbox" aria-expanded={open} aria-controls={listId}
       onClick={() => { setActive(Math.max(0, options.indexOf(value))); setOpen(!open); }}
       onKeyDown={(event) => {
@@ -76,6 +77,7 @@ const Trigger = styled.button<{ $compact: boolean; $placeholder: boolean }>`
   border: 1px solid #D6E0F2; border-radius: 8px; background: white;
   color: ${({ $placeholder }) => $placeholder ? "#8999B5" : colors.text};
   font: inherit; font-size: 14px; cursor: pointer; text-align: left;
+  &:disabled { cursor: default; color: ${colors.textMuted}; }
   &[aria-expanded="true"] { outline: none; border-color: #718DFF; box-shadow: 0 0 0 1px #718DFF; }
 `;
 const Chevron = styled.span<{ $open: boolean }>`

@@ -16,7 +16,7 @@ export default function SideBar({ adminName }: { adminName: string }) {
           <MenuLink key={menu.path} to={menu.path} $selected={pathname === menu.path}>{menu.name}</MenuLink>
         ))}
       </Navigation>
-      <Profile to="/mypage" aria-label={`${adminName} 설정`}>
+      <Profile to="/setting" aria-label={`${adminName} 설정`}>
         <Avatar aria-hidden="true">{adminName.slice(0, 1)}</Avatar>
         <div><Name>{adminName}</Name><Role>학교 관리자</Role></div>
       </Profile>

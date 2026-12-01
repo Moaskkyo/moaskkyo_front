@@ -9,6 +9,7 @@ interface TeacherSearchProps {
   required?: boolean;
   tall?: boolean;
   placeholder?: string;
+  maxLength?: number;
   onAddNamesake?: () => void;
   namesakeConfirmed?: boolean;
   hideEmpty?: boolean;
@@ -18,7 +19,7 @@ interface TeacherSearchProps {
   onSelect: (teacher: Teacher) => void;
 }
 
-export default function TeacherSearchInput({ value, teachers, onChange, onSelect, id: inputId, required, tall, placeholder = "선생님 이름 검색", onAddNamesake, namesakeConfirmed = false, hideEmpty = false }: TeacherSearchProps) {
+export default function TeacherSearchInput({ value, teachers, onChange, onSelect, id: inputId, required, tall, placeholder = "선생님 이름 검색", maxLength, onAddNamesake, namesakeConfirmed = false, hideEmpty = false }: TeacherSearchProps) {
   const id = useId();
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
@@ -27,7 +28,7 @@ export default function TeacherSearchInput({ value, teachers, onChange, onSelect
   function choose(teacher: Teacher) { input.current?.focus(); setOpen(false); onSelect(teacher); }
 
   return <Root onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}>
-    <SearchInput id={inputId} required={required} $tall={tall} autoComplete="off" maxLength={30} ref={input} role="combobox" aria-label="선생님 이름 검색" aria-autocomplete="list" aria-expanded={showResults}
+    <SearchInput id={inputId} required={required} $tall={tall} autoComplete="off" maxLength={maxLength} ref={input} role="combobox" aria-label="선생님 이름 검색" aria-autocomplete="list" aria-expanded={showResults}
       aria-controls={`${id}-results`} aria-activedescendant={showResults && teachers[active] ? `${id}-${teachers[active].id}` : undefined}
       placeholder={placeholder} value={value} onFocus={() => setOpen(true)}
       onChange={(event) => { onChange(event.target.value); setOpen(true); setActive(0); }}
