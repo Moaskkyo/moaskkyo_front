@@ -53,11 +53,16 @@ export interface AssessmentSchedule extends ScheduleBase {
   detail: string | null;
 }
 
-/** 전교생 생일 조회 출력: 날짜에 따른 생일자의 이름과 학번. 항상 하루짜리 일정이다. */
+/** 같은 학교에서 생일을 공개한 학생의 생일. 항상 하루짜리 일정이고 상세 내용이 없다. */
 export interface BirthdaySchedule extends ScheduleBase {
   category: "BIRTHDAY";
+  userId: number;
+  /** 전체 이름. 달력 칩에서는 3자까지만 보여준다. */
   name: string;
-  studentNumber: string;
+  grade: number;
+  classNumber: number;
+  /** 반 안에서의 번호 */
+  studentNumber: number;
 }
 
 export type Schedule = AcademicSchedule | AssessmentSchedule | BirthdaySchedule;
@@ -119,4 +124,24 @@ export interface AssessmentSchedulesResponse {
   /** 수행평가 표시 설정. false면 assessments는 빈 배열이다. */
   enabled: boolean;
   assessments: AssessmentScheduleItem[];
+}
+
+/* ---------- API 응답 (GET /api/calendar/birthdays) ---------- */
+
+export interface BirthdayItem {
+  userId: number;
+  name: string;
+  grade: number;
+  classNumber: number;
+  studentNumber: number;
+  /** 조회 범위 안의 생일 날짜(태어난 연도가 아님) */
+  date: string;
+}
+
+export interface BirthdaysResponse {
+  startDate: string;
+  endDate: string;
+  /** 생일 표시 설정. false면 birthdays는 빈 배열이다. */
+  enabled: boolean;
+  birthdays: BirthdayItem[];
 }

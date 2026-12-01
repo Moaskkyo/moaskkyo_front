@@ -1,5 +1,6 @@
 import { toDateKey } from "@/shared/lib/date";
 import type {
+  BirthdaySchedule,
   NeisSchedule,
   Schedule,
   ScheduleWithDetail,
@@ -25,9 +26,18 @@ export function getSchedulesOnDate(schedules: Schedule[], date: Date): Schedule[
 /** 상세 패널 등 전체 제목. 생일은 "이름 학번". */
 export function getScheduleTitle(schedule: Schedule): string {
   if (schedule.category === "BIRTHDAY") {
-    return `${schedule.name} ${schedule.studentNumber}`;
+    return `${schedule.name} ${formatStudentCode(schedule)}`;
   }
   return schedule.title;
+}
+
+/** 학번: 학년 + 두 자리 반 + 두 자리 번호 (예: 2학년 3반 15번 → 20315) */
+function formatStudentCode({ grade, classNumber, studentNumber }: BirthdaySchedule): string {
+  return `${grade}${toTwoDigits(classNumber)}${toTwoDigits(studentNumber)}`;
+}
+
+function toTwoDigits(value: number): string {
+  return String(value).padStart(2, "0");
 }
 
 /** 달력 칩 라벨. 생일은 이름 3자 + 생략 기호, 나머지는 제목(길면 CSS 말줄임). */
