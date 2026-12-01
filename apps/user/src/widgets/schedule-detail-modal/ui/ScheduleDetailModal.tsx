@@ -1,9 +1,7 @@
 import styled from "@emotion/styled";
 import { useState } from "react";
-import { canEditDetail, getScheduleTitle, type ScheduleWithDetail } from "@/entities/schedule";
-import { ScheduleDetailForm } from "@/features/edit-schedule-detail";
+import { getScheduleTitle, useScheduleDetail, type ScheduleWithDetail } from "@/entities/schedule";
 import { getAddDdayErrorMessage, useAddDday, useDdays } from "@/features/my-dday";
-import Button from "@/shared/Button";
 import Modal from "@/shared/Modal";
 import { toDateKey } from "@/shared/lib/date";
 import { colors } from "@/shared/styles/colors";
@@ -12,22 +10,15 @@ import DdaySection from "@/widgets/schedule-detail-modal/ui/DdaySection";
 interface ScheduleDetailModalProps {
   schedule: ScheduleWithDetail;
   onClose: () => void;
-  onSaveDetail: (scheduleId: string, detail: string) => void;
-  onDeleteDetail: (scheduleId: string) => void;
 }
 
 /**
  * 특정 일정 클릭 → 상세 내용 조회(명세 detail_read).
- * NEIS 학사일정만 등록/수정/삭제 버튼을, 학사일정은 D-day 영역을 보여준다. 등록·수정 후에는 바로 조회 화면으로 돌아간다.
+ * 수행평가·등록 학사일정은 관리자가 쓴 내용을, NEIS 학사일정은 내 메모를 보여준다. 학사일정은 D-day 영역을 보여준다.
  */
-export default function ScheduleDetailModal({
-  schedule,
-  onClose,
-  onSaveDetail,
-  onDeleteDetail,
-}: ScheduleDetailModalProps) {
-  const [isEditing, setIsEditing] = useState(false);
+export default function ScheduleDetailModal({ schedule, onClose }: ScheduleDetailModalProps) {
   const title = getScheduleTitle(schedule);
+  const { data: detail, isLoading: isDetailLoading } = useScheduleDetail(schedule);
   const { data: ddayData } = useDdays();
   const addDdayMutation = useAddDday();
   // 서버는 같은 제목·같은 날짜를 같은 D-day로 본다.
@@ -57,65 +48,39 @@ export default function ScheduleDetailModal({
     );
   };
 
-  const isEditable = canEditDetail(schedule);
-  // 메모는 NEIS 학사일정에만 쓸 수 있지만, D-day는 학사일정이면 추가할 수 있다.
+  // D-day는 학사일정이면 추가할 수 있다.
   const canAddDday = schedule.category === "ACADEMIC";
-  const hasDetail = schedule.detail !== null && schedule.detail.length > 0;
+  const content = detail?.content ?? null;
 
-  const handleSubmit = (detail: string) => {
-    onSaveDetail(schedule.id, detail);
-    setIsEditing(false);
+  const renderDetail = () => {
+    if (!detail) {
+      return (
+        <DetailEmpty>{isDetailLoading ? "불러오는 중입니다..." : "불러오지 못했습니다"}</DetailEmpty>
+      );
+    }
+    if (content === null || content.length === 0) {
+      return <DetailEmpty>상세 내용이 없습니다.</DetailEmpty>;
+    }
+    return <DetailContent>{content}</DetailContent>;
   };
 
   return (
     <Modal title={title} ariaLabel={`${title} 상세 내용`} onClose={onClose}>
+      <DetailBox>
+        <DetailLabel>상세 내용</DetailLabel>
+        {renderDetail()}
+      </DetailBox>
 
-      {isEditing ? (
-        <ScheduleDetailForm
-          mode={hasDetail ? "update" : "create"}
-          initialValue={schedule.detail ?? ""}
-          onCancel={() => setIsEditing(false)}
-          onSubmit={handleSubmit}
-        />
-      ) : (
+      {canAddDday && (
         <>
-          <DetailBox>
-            <DetailLabel>상세 내용</DetailLabel>
-            {hasDetail ? (
-              <DetailContent>{schedule.detail}</DetailContent>
-            ) : (
-              <DetailEmpty>상세 내용이 없습니다.</DetailEmpty>
-            )}
-          </DetailBox>
-
-          {isEditable && hasDetail && (
-            <ActionRow>
-              <OutlineButton type="button" onClick={() => setIsEditing(true)}>
-                상세 내용 수정
-              </OutlineButton>
-              <OutlineButton type="button" $danger onClick={() => onDeleteDetail(schedule.id)}>
-                상세 내용 삭제
-              </OutlineButton>
-            </ActionRow>
-          )}
-          {isEditable && !hasDetail && (
-            <ActionRow>
-              <Button text="상세 내용 등록" width="100%" onClick={() => setIsEditing(true)} />
-            </ActionRow>
-          )}
-
-          {canAddDday && (
-            <>
-              <Divider />
-              <DdaySection
-                isAdded={isDdayAdded}
-                isAdding={addDdayMutation.isPending}
-                showSuccessMessage={isDdayJustAdded}
-                errorMessage={ddayErrorMessage}
-                onAdd={handleAddDday}
-              />
-            </>
-          )}
+          <Divider />
+          <DdaySection
+            isAdded={isDdayAdded}
+            isAdding={addDdayMutation.isPending}
+            showSuccessMessage={isDdayJustAdded}
+            errorMessage={ddayErrorMessage}
+            onAdd={handleAddDday}
+          />
         </>
       )}
     </Modal>
@@ -152,30 +117,6 @@ const DetailEmpty = styled.p`
   color: ${colors.textMuted};
   font-size: 15px;
   line-height: 22px;
-`;
-
-const ActionRow = styled.div`
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
-  gap: 12px;
-  margin-top: 12px;
-`;
-
-const OutlineButton = styled.button<{ $danger?: boolean }>`
-  height: 44px;
-  border: 1px solid ${({ $danger }) => ($danger ? colors.danger : colors.primary)};
-  border-radius: 12px;
-  background-color: ${colors.surface};
-  color: ${({ $danger }) => ($danger ? colors.danger : colors.primaryStrong)};
-  font-size: 14px;
-  font-weight: bold;
-  font-family: inherit;
-  cursor: pointer;
-
-  &:hover {
-    background-color: ${({ $danger }) => ($danger ? colors.dangerSoft : colors.primarySoft)};
-  }
 `;
 
 const Divider = styled.hr`

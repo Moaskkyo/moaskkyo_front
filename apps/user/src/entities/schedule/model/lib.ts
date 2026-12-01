@@ -3,6 +3,7 @@ import type {
   BirthdaySchedule,
   NeisSchedule,
   Schedule,
+  ScheduleDetailParams,
   ScheduleWithDetail,
 } from "@/entities/schedule/model/types";
 
@@ -57,4 +58,11 @@ export function hasDetailView(schedule: Schedule): schedule is ScheduleWithDetai
 /** 학생이 상세 내용(메모)을 등록/수정/삭제할 수 있는 일정인지 (명세: NEIS 학사일정만). */
 export function canEditDetail(schedule: Schedule): schedule is NeisSchedule {
   return schedule.category === "ACADEMIC" && schedule.type === "NEIS";
+}
+
+/** 상세 내용 조회 식별값. 일정 종류마다 서버가 읽는 곳이 달라 셋 중 하나만 보낸다. */
+export function getScheduleDetailParams(schedule: ScheduleWithDetail): ScheduleDetailParams {
+  if (schedule.category === "ASSESSMENT") return { assessmentId: schedule.assessmentId };
+  if (schedule.type === "REGISTERED") return { academicId: schedule.academicId };
+  return { neisKey: schedule.neisKey };
 }

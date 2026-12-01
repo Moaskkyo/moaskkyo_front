@@ -14,7 +14,6 @@ const toAcademicSchedule = (item: AcademicScheduleItem): AcademicSchedule => {
     title: item.title,
     startDate: item.startDate,
     endDate: item.endDate,
-    detail: null,
   } as const;
 
   switch (item.type) {

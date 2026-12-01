@@ -29,6 +29,10 @@ export {
   BIRTHDAY_SCHEDULES_QUERY_KEY,
   useBirthdaySchedules,
 } from "@/entities/schedule/api/useBirthdaySchedules";
+export {
+  SCHEDULE_DETAIL_QUERY_KEY,
+  useScheduleDetail,
+} from "@/entities/schedule/api/useScheduleDetail";
 export { default as ScheduleChip } from "@/entities/schedule/ui/ScheduleChip";
 export { default as ScheduleCategoryBadge } from "@/entities/schedule/ui/ScheduleCategoryBadge";
 export { default as ScheduleCard } from "@/entities/schedule/ui/ScheduleCard";
