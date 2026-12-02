@@ -21,4 +21,21 @@ export const saveAuthSession = (response: AuthResponse) => {
   localStorage.setItem("atptCode", response.atptCode);
   localStorage.setItem("schoolCode", response.schoolCode);
   localStorage.setItem("grade", String(response.grade));
+  localStorage.setItem("schoolName", response.schoolName);
+  localStorage.setItem("classNumber", String(response.classNumber));
+  localStorage.setItem("studentNumber", String(response.studentNumber));
+};
+
+export const readUserProfile = () => {
+  const grade = localStorage.getItem("grade");
+  const classNumber = localStorage.getItem("classNumber");
+  const studentNumber = localStorage.getItem("studentNumber");
+
+  return {
+    schoolName: localStorage.getItem("schoolName") ?? "",
+    classLabel:
+      grade && classNumber && studentNumber
+        ? `${grade}학년 ${classNumber}반 ${studentNumber}번`
+        : "",
+  };
 };
