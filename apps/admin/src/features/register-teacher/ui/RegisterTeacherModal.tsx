@@ -7,6 +7,7 @@ import {
   type CreateTeacherRequest, type TeacherListItem,
 } from "../../../entities/teacher";
 import { FormButton, TextInput } from "../../../shared/FormControls";
+import { SubjectSearch, type Subject } from "../../../entities/subject";
 import { colors } from "../../../shared/styles/colors";
 
 interface RegisterTeacherModalProps {
@@ -25,6 +26,7 @@ export default function RegisterTeacherModal({ teachers, onClose, onRegistered }
   const dialog = useRef<HTMLDialogElement>(null);
   const nameInput = "teacher-name";
   const [name, setName] = useState("");
+  const [subject, setSubject] = useState<Subject | null>(null);
   const [floor, setFloor] = useState("");
   const [office, setOffice] = useState("");
   const [selectedTeacher, setSelectedTeacher] = useState<TeacherListItem | null>(null);
@@ -47,12 +49,18 @@ export default function RegisterTeacherModal({ teachers, onClose, onRegistered }
 
   const registration = useMutation({
     mutationFn: createTeacher,
+    networkMode: "always",
     retry: false,
     onSuccess: ({ displayName }) => {
       void queryClient.invalidateQueries({ queryKey: teacherListQueryKey });
       onRegistered(displayName);
     },
     onError: (error) => {
+      if (isAxiosError(error) && !error.response) {
+        void queryClient.invalidateQueries({ queryKey: teacherListQueryKey });
+        setMessage("서버 응답을 받지 못했습니다. 다시 등록하기 전에 목록에서 등록 여부를 확인해 주세요.");
+        return;
+      }
       const response = isAxiosError<TeacherApiError>(error) ? error.response : undefined;
       const data = response?.data;
       if (response?.status === 409 && data?.code === "TEACHER_SAME_NAME_EXISTS") {
@@ -110,7 +118,7 @@ export default function RegisterTeacherModal({ teachers, onClose, onRegistered }
 
     const request: CreateTeacherRequest = {
       name: trimmedName,
-      subjectId: null,
+      subjectId: subject?.subjectId ?? null,
       floor: floorNumber,
       officeName: trimmedOffice || null,
       confirmSameName: namesakeConfirmed,
@@ -125,7 +133,13 @@ export default function RegisterTeacherModal({ teachers, onClose, onRegistered }
         event.preventDefault();
         if (!registration.isPending) onClose();
       }}>
-      <form onSubmit={submit}>
+      <form onSubmit={submit} onInvalid={(event) => {
+        const input = event.target;
+        if (input instanceof HTMLInputElement && input.id === "teacher-subject") setMessage(input.validationMessage);
+      }} onInput={(event) => {
+        const input = event.target;
+        if (input instanceof HTMLInputElement && input.id === "teacher-subject") setMessage("");
+      }}>
         <h2 id="teacher-modal-title">{selectedTeacher ? "기존 선생님 정보" : "선생님 등록"}</h2>
         <Description id="teacher-modal-description">
           {selectedTeacher ? "이미 등록된 선생님의 정보입니다." : "이름은 필수입니다. 교무실을 지정하려면 기존 교무실의 층과 이름을 함께 입력해 주세요."}
@@ -147,7 +161,12 @@ export default function RegisterTeacherModal({ teachers, onClose, onRegistered }
           <FieldRow>
             <Field>
               <label htmlFor="teacher-subject">과목</label>
-              <TextInput id="teacher-subject" value={selectedTeacher?.subjectName ?? "미지정"} readOnly />
+              {selectedTeacher
+                ? <TextInput id="teacher-subject" value={selectedTeacher.subjectName ?? "미지정"} readOnly />
+                : <SubjectSearch id="teacher-subject" value={subject} onChange={(value) => {
+                    setSubject(value);
+                    setMessage("");
+                  }} />}
             </Field>
             <Field>
               <label htmlFor="teacher-floor">층 {!selectedTeacher && <OptionalMark>선택</OptionalMark>}</label>

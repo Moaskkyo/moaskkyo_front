@@ -6,6 +6,7 @@ import {
   teacherListQueryKey, updateTeacher, type TeacherListItem, type UpdateTeacherRequest,
 } from "../../../entities/teacher";
 import { FormButton, TextInput } from "../../../shared/FormControls";
+import { SubjectSearch, type Subject } from "../../../entities/subject";
 import { colors } from "../../../shared/styles/colors";
 
 interface TeacherFormModalProps {
@@ -23,6 +24,9 @@ interface TeacherApiError {
 export default function TeacherFormModal({ teacher, onClose, onUpdated }: TeacherFormModalProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [name, setName] = useState(teacher.name);
+  const [subject, setSubject] = useState<Subject | null>(teacher.subjectId === null ? null : {
+    subjectId: teacher.subjectId, name: teacher.subjectName ?? "",
+  });
   const [floor, setFloor] = useState(teacher.floor?.toString() ?? "");
   const [officeName, setOfficeName] = useState(teacher.officeName ?? "");
   const [message, setMessage] = useState("");
@@ -97,6 +101,8 @@ export default function TeacherFormModal({ teacher, onClose, onUpdated }: Teache
       }
     }
     if (nextName !== teacher.name) request.name = nextName;
+    const subjectId = subject?.subjectId ?? null;
+    if (subjectId !== teacher.subjectId) request.subjectId = subjectId;
     if (Object.keys(request).length === 0) {
       setMessage("변경된 정보가 없습니다.");
       return;
@@ -122,7 +128,8 @@ export default function TeacherFormModal({ teacher, onClose, onUpdated }: Teache
           <FieldRow>
             <Field>
               <label htmlFor="edit-teacher-subject">과목</label>
-              <TextInput id="edit-teacher-subject" value={teacher.subjectName ?? "미지정"} readOnly />
+              <SubjectSearch id="edit-teacher-subject" value={subject}
+                onChange={(value) => { setSubject(value); clearFeedback(); }} />
             </Field>
             <Field>
               <label htmlFor="edit-teacher-floor">층 <OptionalMark>선택</OptionalMark></label>
