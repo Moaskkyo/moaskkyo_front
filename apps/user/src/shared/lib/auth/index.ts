@@ -26,6 +26,31 @@ export const saveAuthSession = (response: AuthResponse) => {
   localStorage.setItem("studentNumber", String(response.studentNumber));
 };
 
+const AUTH_STORAGE_KEYS = [
+  "accessToken",
+  "refreshToken",
+  "atptCode",
+  "schoolCode",
+  "grade",
+  "schoolName",
+  "classNumber",
+  "studentNumber",
+];
+
+export const readAccessToken = () => localStorage.getItem("accessToken");
+
+export const readRefreshToken = () => localStorage.getItem("refreshToken");
+
+// 재발급을 받으면 리프레시 토큰도 새로 바뀌므로 두 토큰을 함께 저장한다.
+export const saveRefreshedTokens = (accessToken: string, refreshToken: string) => {
+  localStorage.setItem("accessToken", accessToken);
+  localStorage.setItem("refreshToken", refreshToken);
+};
+
+export const clearAuthSession = () => {
+  AUTH_STORAGE_KEYS.forEach((key) => localStorage.removeItem(key));
+};
+
 export const readUserProfile = () => {
   const grade = localStorage.getItem("grade");
   const classNumber = localStorage.getItem("classNumber");
