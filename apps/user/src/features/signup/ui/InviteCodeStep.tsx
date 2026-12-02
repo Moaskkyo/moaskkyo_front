@@ -4,18 +4,24 @@ import { Link } from "react-router-dom";
 import Input from "@/shared/Input";
 import { colors } from "@/shared/styles/colors";
 import SubmitButton from "@/features/signup/ui/SubmitButton";
+import { getInviteCodeErrorMessage, useVerifyInviteCode } from "@/features/signup/api/useVerifyInviteCode";
 
 interface InviteCodeStepProps {
-  errorMessage?: string;
-  onVerify: () => void;
+  onVerify: (inviteCode: string, schoolName: string) => void;
 }
 
-export default function InviteCodeStep({ errorMessage, onVerify }: InviteCodeStepProps) {
+export default function InviteCodeStep({ onVerify }: InviteCodeStepProps) {
   const [inviteCode, setInviteCode] = useState("");
+  const { mutate, isPending, error } = useVerifyInviteCode();
+  const errorMessage = error ? getInviteCodeErrorMessage(error) : undefined;
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    onVerify();
+    const trimmedCode = inviteCode.trim();
+    mutate(
+      { inviteCode: trimmedCode },
+      { onSuccess: ({ schoolName }) => onVerify(trimmedCode, schoolName) },
+    );
   };
 
   return (
@@ -29,7 +35,9 @@ export default function InviteCodeStep({ errorMessage, onVerify }: InviteCodeSte
         onChange={(event) => setInviteCode(event.target.value)}
       />
       {errorMessage && <ErrorBox role="alert">{errorMessage}</ErrorBox>}
-      <SubmitButton type="submit">코드 확인</SubmitButton>
+      <SubmitButton type="submit" disabled={isPending || !inviteCode.trim()}>
+        {isPending ? "확인 중..." : "코드 확인"}
+      </SubmitButton>
       <Footer>
         이미 계정이 있나요? <FooterLink to="/login">로그인</FooterLink>
       </Footer>

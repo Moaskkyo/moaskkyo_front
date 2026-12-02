@@ -5,6 +5,12 @@ import Input from "@/shared/Input";
 import { formatPhoneNumber } from "@/shared/lib/phone";
 import { colors } from "@/shared/styles/colors";
 import SubmitButton from "@/features/signup/ui/SubmitButton";
+import {
+  getSignUpErrorMessage,
+  isPhoneDuplicatedError,
+  useSignUp,
+} from "@/features/signup/api/useSignUp";
+import { toBirthday } from "@/features/signup/model/birthday";
 
 interface SignupInfoValues {
   name: string;
@@ -18,8 +24,8 @@ interface SignupInfoValues {
 }
 
 interface SignupInfoStepProps {
+  inviteCode: string;
   schoolName: string;
-  isPhoneDuplicated?: boolean;
   onChangeCode: () => void;
 }
 
@@ -35,14 +41,19 @@ const INITIAL_VALUES: SignupInfoValues = {
 };
 
 export default function SignupInfoStep({
+  inviteCode,
   schoolName,
-  isPhoneDuplicated = false,
   onChangeCode,
 }: SignupInfoStepProps) {
   const [values, setValues] = useState<SignupInfoValues>(INITIAL_VALUES);
   const [agreed, setAgreed] = useState(false);
   const birthLabelId = useId();
   const navigate = useNavigate();
+  const { mutate, reset, isPending, error } = useSignUp();
+  const isPhoneDuplicated = error ? isPhoneDuplicatedError(error) : false;
+  const formErrorMessage = error && !isPhoneDuplicated ? getSignUpErrorMessage(error) : undefined;
+  const isFilled = Object.values(values).every((value) => value.trim() !== "");
+  const canSubmit = isFilled && agreed && !isPending;
 
   const handleChange =
     (key: keyof SignupInfoValues, format?: (value: string) => string) =>
@@ -53,7 +64,19 @@ export default function SignupInfoStep({
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    navigate("/login");
+    mutate(
+      {
+        inviteCode,
+        name: values.name,
+        grade: Number(values.grade),
+        classNumber: Number(values.classNumber),
+        studentNumber: Number(values.studentNumber),
+        phoneNumber: values.phoneNumber,
+        password: values.password,
+        birthday: toBirthday(values.birthMonth, values.birthDay),
+      },
+      { onSuccess: () => navigate("/home") },
+    );
   };
 
   return (
@@ -106,7 +129,10 @@ export default function SignupInfoStep({
           ) : undefined
         }
         value={values.phoneNumber}
-        onChange={handleChange("phoneNumber", formatPhoneNumber)}
+        onChange={(event) => {
+          reset();
+          handleChange("phoneNumber", formatPhoneNumber)(event);
+        }}
       />
       <Input
         label="비밀번호"
@@ -147,8 +173,9 @@ export default function SignupInfoStep({
         </TermsLabel>
         <TermsViewButton type="button">보기</TermsViewButton>
       </TermsRow>
-      <Submit type="submit" disabled={isPhoneDuplicated}>
-        가입하기
+      {formErrorMessage && <ErrorBox role="alert">{formErrorMessage}</ErrorBox>}
+      <Submit type="submit" disabled={!canSubmit || isPhoneDuplicated}>
+        {isPending ? "가입 중..." : "가입하기"}
       </Submit>
     </Form>
   );
@@ -274,4 +301,15 @@ const TermsViewButton = styled.button`
 
 const Submit = styled(SubmitButton)`
   margin-top: 12px;
+`;
+
+const ErrorBox = styled.div`
+  padding: 16px;
+  border: 1px solid #ec8c93;
+  border-radius: 12px;
+  background-color: #ffebec;
+  color: #b91c1c;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 18px;
 `;
