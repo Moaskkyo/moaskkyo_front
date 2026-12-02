@@ -1,5 +1,6 @@
 import styled from "@emotion/styled";
 import { useLocation, useNavigate } from "react-router-dom";
+import { readUserProfile } from "@/shared/lib/auth";
 
 const LIST = [
   { name: "홈", path: "/home" },
@@ -14,6 +15,7 @@ export default function SideBar() {
   const { pathname } = useLocation();
 
   const activePath = pathname === "/" ? LIST[0].path : pathname;
+  const { schoolName, classLabel } = readUserProfile();
 
   return (
     <Wrapper>
@@ -34,8 +36,8 @@ export default function SideBar() {
 
       <Bottom>
         <UserInfo>
-          <School>대덕소프트웨어마이스터고등학교</School>
-          <Grade>2학년 3반 15번</Grade>
+          <School>{schoolName}</School>
+          <Grade>{classLabel}</Grade>
         </UserInfo>
 
         <LogoutButton>로그아웃</LogoutButton>
