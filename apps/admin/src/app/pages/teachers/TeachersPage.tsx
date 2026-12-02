@@ -2,6 +2,7 @@ import { useState } from "react";
 import styled from "@emotion/styled";
 import { isAxiosError } from "axios";
 import { useTeachers } from "../../../entities/teacher";
+import { RegisterTeacherModal } from "../../../features/register-teacher";
 import { TeacherSearch } from "../../../features/search-teacher";
 import Card from "../../../shared/Card";
 import FloorSelect from "../../../shared/FloorSelect";
@@ -13,6 +14,8 @@ import { colors } from "../../../shared/styles/colors";
 export default function TeachersPage() {
   const [query, setQuery] = useState("");
   const [floor, setFloor] = useState("");
+  const [registrationOpen, setRegistrationOpen] = useState(false);
+  const [registeredName, setRegisteredName] = useState("");
   const accessToken = getAdminAccessToken();
   const list = useTeachers(accessToken);
   const errorStatus = isAxiosError(list.error) ? list.error.response?.status : undefined;
@@ -47,7 +50,12 @@ export default function TeachersPage() {
           <TeacherSearch value={query} teachers={searchResults} onChange={setQuery}
             onSelect={(teacher) => setQuery(teacher.name)} hideEmpty />
           <FloorSelect compact includeAll floors={floors} label="층별 필터" value={floor} onChange={setFloor} />
+          <RegisterButton type="button" disabled={needsLogin || errorStatus === 403} onClick={() => {
+            setRegisteredName("");
+            setRegistrationOpen(true);
+          }}><span aria-hidden="true">＋</span> 선생님 등록</RegisterButton>
         </Toolbar>
+        {registeredName && <RegistrationStatus role="status">{registeredName} 선생님을 등록했습니다.</RegistrationStatus>}
         <TableWrapper>
           <Table aria-label="선생님 목록" aria-busy={Boolean(accessToken) && list.isFetching}>
             <colgroup><col style={{ width: "30%" }} /><col style={{ width: "22%" }} /><col style={{ width: "15%" }} /><col /></colgroup>
@@ -76,6 +84,13 @@ export default function TeachersPage() {
         </TableWrapper>
         {showTeachers && <Total role="status">총 {teachers.length}명</Total>}
       </Panel>
+      {registrationOpen && <RegisterTeacherModal teachers={allTeachers} onClose={() => setRegistrationOpen(false)}
+        onRegistered={(displayName) => {
+          setRegisteredName(displayName);
+          setQuery("");
+          setFloor("");
+          setRegistrationOpen(false);
+        }} />}
     </Page>
   );
 }
@@ -90,10 +105,13 @@ const PanelHeader = styled.div`
   p { color: ${colors.textMuted}; font-size: 14px; margin-top: 4px; line-height: 22px; }
 `;
 const Toolbar = styled.div`
-  display: grid; grid-template-columns: minmax(0, 1fr) 192px; gap: 16px;
+  display: grid; grid-template-columns: minmax(0, 1fr) 192px 220px; gap: 16px;
   margin-top: 24px; margin-bottom: 20px;
+  @media (max-width: 980px) { grid-template-columns: minmax(0, 1fr) 140px 170px; }
   @media (max-width: 700px) { grid-template-columns: minmax(0, 1fr); gap: 12px; }
 `;
+const RegisterButton = styled(FormButton)`height: 48px;`;
+const RegistrationStatus = styled.p`margin-bottom: 12px; color: ${colors.text};`;
 const TableWrapper = styled.div`overflow-x: auto;`;
 const Table = styled.table`
   width: 100%; min-width: 460px; border-collapse: collapse; table-layout: fixed; text-align: left;
