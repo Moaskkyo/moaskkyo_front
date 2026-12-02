@@ -4,7 +4,7 @@ import type { Teacher } from "../model/types";
 import { TextInput } from "../../../shared/FormControls";
 import { colors } from "../../../shared/styles/colors";
 
-interface TeacherSearchProps {
+interface TeacherSearchProps<T extends Teacher> {
   id?: string;
   required?: boolean;
   tall?: boolean;
@@ -14,18 +14,18 @@ interface TeacherSearchProps {
   namesakeConfirmed?: boolean;
   hideEmpty?: boolean;
   value: string;
-  teachers: Teacher[];
+  teachers: T[];
   onChange: (value: string) => void;
-  onSelect: (teacher: Teacher) => void;
+  onSelect: (teacher: T) => void;
 }
 
-export default function TeacherSearchInput({ value, teachers, onChange, onSelect, id: inputId, required, tall, placeholder = "선생님 이름 검색", maxLength, onAddNamesake, namesakeConfirmed = false, hideEmpty = false }: TeacherSearchProps) {
+export default function TeacherSearchInput<T extends Teacher>({ value, teachers, onChange, onSelect, id: inputId, required, tall, placeholder = "선생님 이름 검색", maxLength, onAddNamesake, namesakeConfirmed = false, hideEmpty = false }: TeacherSearchProps<T>) {
   const id = useId();
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const showResults = open && !!value.trim() && (!hideEmpty || teachers.length > 0);
-  function choose(teacher: Teacher) { input.current?.focus(); setOpen(false); onSelect(teacher); }
+  function choose(teacher: T) { input.current?.focus(); setOpen(false); onSelect(teacher); }
 
   return <Root onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}>
     <SearchInput id={inputId} required={required} $tall={tall} autoComplete="off" maxLength={maxLength} ref={input} role="combobox" aria-label="선생님 이름 검색" aria-autocomplete="list" aria-expanded={showResults}
