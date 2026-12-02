@@ -1,78 +1,155 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import styled from "@emotion/styled";
-import { TeacherSearchInput, teacherBaseName, type Teacher } from "../../../entities/teacher";
-import SubjectSelect from "../../../shared/SubjectSelect";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { isAxiosError } from "axios";
+import {
+  teacherListQueryKey, updateTeacher, type TeacherListItem, type UpdateTeacherRequest,
+} from "../../../entities/teacher";
 import { FormButton, TextInput } from "../../../shared/FormControls";
 import { colors } from "../../../shared/styles/colors";
 
 interface TeacherFormModalProps {
-  teacher?: Teacher;
-  teachers: Teacher[];
+  teacher: TeacherListItem;
   onClose: () => void;
-  onSave: (teacher: Teacher) => void;
-  onSelectTeacher: (teacher: Teacher) => void;
+  onUpdated: (message: string) => void;
 }
 
-export default function TeacherFormModal({ teacher, teachers, onClose, onSave, onSelectTeacher }: TeacherFormModalProps) {
+interface TeacherApiError {
+  code?: string;
+  message?: string;
+  errors?: { message: string }[];
+}
+
+export default function TeacherFormModal({ teacher, onClose, onUpdated }: TeacherFormModalProps) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [name, setName] = useState(teacher ? teacherBaseName(teacher) : "");
-  const [floor, setFloor] = useState(teacher?.floor ?? "");
-  const [office, setOffice] = useState(teacher?.office ?? "");
-  const [subject, setSubject] = useState(teacher?.subject ?? "");
-  const [namesakeConfirmed, setNamesakeConfirmed] = useState(false);
+  const [name, setName] = useState(teacher.name);
+  const [floor, setFloor] = useState(teacher.floor?.toString() ?? "");
+  const [officeName, setOfficeName] = useState(teacher.officeName ?? "");
   const [message, setMessage] = useState("");
-  const matches = name.trim() ? teachers.filter((item) => item.id !== teacher?.id &&
-    (teacherBaseName(item).includes(name.trim()) || item.name.includes(name.trim()))) : [];
-  const sameName = matches.some((item) => teacherBaseName(item) === name.trim());
-  const needsDecision = sameName && (!teacher || teacherBaseName(teacher) !== name.trim());
-  const action = teacher ? "수정" : "등록";
+  const [confirmationRequest, setConfirmationRequest] = useState<UpdateTeacherRequest | null>(null);
+  const queryClient = useQueryClient();
+
+  const update = useMutation({
+    mutationFn: (request: UpdateTeacherRequest) => updateTeacher(teacher.teacherId, request),
+    retry: false,
+    onSuccess: ({ message }) => {
+      void queryClient.invalidateQueries({ queryKey: teacherListQueryKey });
+      onUpdated(message);
+    },
+    onError: (error, request) => {
+      const response = isAxiosError<TeacherApiError>(error) ? error.response : undefined;
+      const data = response?.data;
+      if (response?.status === 409 && data?.code === "TEACHER_SAME_NAME_EXISTS") {
+        setConfirmationRequest(request);
+        setMessage(data.message || "같은 이름의 선생님이 있습니다. 다른 분인지 확인해 주세요.");
+        return;
+      }
+      setMessage(data?.errors?.[0]?.message || data?.message || "선생님 정보를 수정하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+    },
+  });
 
   useEffect(() => {
     const previousFocus = document.activeElement;
     const modal = dialog.current;
     modal?.showModal();
-    return () => { modal?.close(); if (previousFocus instanceof HTMLElement) previousFocus.focus(); };
+    return () => {
+      modal?.close();
+      if (previousFocus instanceof HTMLElement) previousFocus.focus();
+    };
   }, []);
+
+  function clearFeedback() {
+    setMessage("");
+    setConfirmationRequest(null);
+  }
+
+  function save(request: UpdateTeacherRequest) {
+    clearFeedback();
+    update.mutate(request);
+  }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!name.trim()) {
+    if (update.isPending || confirmationRequest) return;
+
+    const nextName = name.trim();
+    const floorInput = floor.trim();
+    const nextOffice = floorInput ? officeName.trim() || null : null;
+    const nextFloor = nextOffice === null ? null : Number(floorInput.replace(/\s*층$/, ""));
+    if (!nextName) {
       setMessage("선생님 이름을 입력해 주세요.");
-      dialog.current?.querySelector<HTMLInputElement>("#teacher-name")?.focus();
+      dialog.current?.querySelector<HTMLInputElement>("#edit-teacher-name")?.focus();
       return;
     }
-    if (needsDecision && !namesakeConfirmed) {
-      setMessage("기존 선생님을 선택하거나 ‘동명이인으로 추가’를 선택해 주세요.");
-      dialog.current?.querySelector<HTMLInputElement>("#teacher-name")?.focus();
+    if (nextFloor !== null && (!/^-?\d+(?:\s*층)?$/.test(floorInput) ||
+        nextFloor < -2147483648 || nextFloor > 2147483647)) {
+      setMessage("층은 정수로 입력해 주세요.");
+      dialog.current?.querySelector<HTMLInputElement>("#edit-teacher-floor")?.focus();
       return;
     }
-    onSave({ id: teacher?.id ?? crypto.randomUUID(), name: name.trim(), baseName: name.trim(),
-      floor, office: office.trim(), subject });
+
+    let request: UpdateTeacherRequest = {};
+    if (nextFloor !== teacher.floor || nextOffice !== teacher.officeName) {
+      if (nextFloor === null) {
+        request = { floor: null, officeName: null };
+      } else if (nextOffice !== null) {
+        request = { floor: nextFloor, officeName: nextOffice };
+      }
+    }
+    if (nextName !== teacher.name) request.name = nextName;
+    if (Object.keys(request).length === 0) {
+      setMessage("변경된 정보가 없습니다.");
+      return;
+    }
+    save(request);
   }
 
-  return <Dialog ref={dialog} aria-labelledby="teacher-modal-title" aria-describedby="teacher-modal-description" onCancel={onClose}>
-    <form onSubmit={submit}>
-      <h2 id="teacher-modal-title">선생님 {action}</h2>
-      <Description id="teacher-modal-description">이름은 필수이며, 과목과 교무실 정보는 나중에 입력할 수 있어요.</Description>
-      <Fields>
-        <Field>
-          <label htmlFor="teacher-name">선생님 이름 <RequiredMark>필수</RequiredMark></label>
-          <TeacherSearchInput id="teacher-name" required tall hideEmpty maxLength={30} placeholder="이름을 입력해 주세요"
-            value={name} teachers={matches} onSelect={onSelectTeacher}
-            onChange={(value) => { setName(value); setNamesakeConfirmed(false); setMessage(""); }}
-            onAddNamesake={needsDecision ? () => { setNamesakeConfirmed(true); setMessage("동명이인으로 추가합니다. 저장 시 이름에 구분 문자가 붙습니다."); } : undefined}
-            namesakeConfirmed={namesakeConfirmed} />
-          {message && <Message role="status">{message}</Message>}
-        </Field>
-        <FieldRow>
-        <Field><label htmlFor="teacher-subject">과목 <OptionalMark>선택</OptionalMark></label><SubjectSelect id="teacher-subject" size="default" value={subject} onChange={setSubject} /></Field>
-        <Field><label htmlFor="teacher-floor">층 <OptionalMark>선택</OptionalMark></label><TextInput id="teacher-floor" inputMode="numeric" maxLength={2} placeholder="예: 2" value={floor} onChange={(event) => setFloor(event.target.value.replace(/\D/g, ""))} /></Field>
-        </FieldRow>
-        <Field><label htmlFor="teacher-office">교무실 <OptionalMark>선택</OptionalMark></label><TextInput id="teacher-office" maxLength={60} placeholder="교무실 이름을 입력해 주세요" value={office} onChange={(event) => setOffice(event.target.value)} /></Field>
-      </Fields>
-      <Actions><FormButton type="button" variant="plain" onClick={onClose}>취소</FormButton><FormButton type="submit">{teacher ? "변경 사항 저장" : "등록"}</FormButton></Actions>
-    </form>
-  </Dialog>;
+  return (
+    <Dialog ref={dialog} aria-labelledby="edit-teacher-title" aria-describedby="edit-teacher-description"
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!update.isPending) onClose();
+      }}>
+      <form onSubmit={submit}>
+        <h2 id="edit-teacher-title">선생님 수정</h2>
+        <Description id="edit-teacher-description">층이나 교무실 이름 중 하나라도 비워 저장하면 교무실 연결이 해제됩니다.</Description>
+        <Fields disabled={update.isPending}>
+          <Field>
+            <label htmlFor="edit-teacher-name">선생님 이름 <RequiredMark>필수</RequiredMark></label>
+            <TextInput id="edit-teacher-name" required maxLength={255} value={name}
+              onChange={(event) => { setName(event.target.value); clearFeedback(); }} />
+          </Field>
+          <FieldRow>
+            <Field>
+              <label htmlFor="edit-teacher-subject">과목</label>
+              <TextInput id="edit-teacher-subject" value={teacher.subjectName ?? "미지정"} readOnly />
+            </Field>
+            <Field>
+              <label htmlFor="edit-teacher-floor">층 <OptionalMark>선택</OptionalMark></label>
+              <TextInput id="edit-teacher-floor" inputMode="numeric" placeholder="예: 2" value={floor}
+                onChange={(event) => { setFloor(event.target.value); clearFeedback(); }} />
+            </Field>
+          </FieldRow>
+          <Field>
+            <label htmlFor="edit-teacher-office">교무실 <OptionalMark>선택</OptionalMark></label>
+            <TextInput id="edit-teacher-office" maxLength={255} value={officeName}
+              onChange={(event) => { setOfficeName(event.target.value); clearFeedback(); }} />
+          </Field>
+          {message && <Message role="alert">{message}</Message>}
+        </Fields>
+        <Actions>
+          <FormButton type="button" variant="plain" disabled={update.isPending} onClick={onClose}>취소</FormButton>
+          {confirmationRequest
+            ? <FormButton type="button" onClick={() => save({ ...confirmationRequest, confirmSameName: true })}>
+                동명이인으로 저장
+              </FormButton>
+            : <FormButton type="submit" disabled={update.isPending}>
+                {update.isPending ? "저장 중…" : "변경 사항 저장"}
+              </FormButton>}
+        </Actions>
+      </form>
+    </Dialog>
+  );
 }
 
 const Dialog = styled.dialog`
@@ -84,7 +161,7 @@ const Dialog = styled.dialog`
   @media (max-width: 480px) { padding: 24px 20px 20px; }
 `;
 const Description = styled.p`margin-top: 8px; color: #7F8DA7; font-size: 14px; line-height: 22px;`;
-const Fields = styled.div`display: grid; gap: 20px; margin-top: 28px;`;
+const Fields = styled.fieldset`display: grid; gap: 20px; min-width: 0; border: 0; padding: 0; margin: 28px 0 0;`;
 const FieldRow = styled.div`display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px;
   @media (max-width: 480px) { grid-template-columns: minmax(0, 1fr); gap: 20px; }
 `;

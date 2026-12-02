@@ -1,7 +1,8 @@
 import { useState } from "react";
 import styled from "@emotion/styled";
 import { isAxiosError } from "axios";
-import { useTeachers } from "../../../entities/teacher";
+import { useTeachers, type TeacherListItem } from "../../../entities/teacher";
+import { TeacherFormModal } from "../../../features/edit-teacher";
 import { RegisterTeacherModal } from "../../../features/register-teacher";
 import { TeacherSearch } from "../../../features/search-teacher";
 import Card from "../../../shared/Card";
@@ -15,7 +16,8 @@ export default function TeachersPage() {
   const [query, setQuery] = useState("");
   const [floor, setFloor] = useState("");
   const [registrationOpen, setRegistrationOpen] = useState(false);
-  const [registeredName, setRegisteredName] = useState("");
+  const [statusMessage, setStatusMessage] = useState("");
+  const [teacherToEdit, setTeacherToEdit] = useState<TeacherListItem | null>(null);
   const accessToken = getAdminAccessToken();
   const list = useTeachers(accessToken);
   const errorStatus = isAxiosError(list.error) ? list.error.response?.status : undefined;
@@ -51,15 +53,15 @@ export default function TeachersPage() {
             onSelect={(teacher) => setQuery(teacher.name)} hideEmpty />
           <FloorSelect compact includeAll floors={floors} label="층별 필터" value={floor} onChange={setFloor} />
           <RegisterButton type="button" aria-haspopup="dialog" disabled={needsLogin || errorStatus === 403} onClick={() => {
-            setRegisteredName("");
+            setStatusMessage("");
             setRegistrationOpen(true);
           }}><span aria-hidden="true">＋</span> 선생님 등록</RegisterButton>
         </Toolbar>
-        {registeredName && <RegistrationStatus role="status">{registeredName} 선생님을 등록했습니다.</RegistrationStatus>}
+        {statusMessage && <TeacherStatus role="status">{statusMessage}</TeacherStatus>}
         <TableWrapper>
           <Table aria-label="선생님 목록" aria-busy={Boolean(accessToken) && list.isFetching}>
-            <colgroup><col style={{ width: "30%" }} /><col style={{ width: "22%" }} /><col style={{ width: "15%" }} /><col /></colgroup>
-            <thead><tr><th scope="col">선생님 이름</th><th scope="col">과목</th><th scope="col">층</th><th scope="col">교무실</th></tr></thead>
+            <colgroup><col style={{ width: "28%" }} /><col style={{ width: "18%" }} /><col style={{ width: "12%" }} /><col /><col style={{ width: 112 }} /></colgroup>
+            <thead><tr><th scope="col">선생님 이름</th><th scope="col">과목</th><th scope="col">층</th><th scope="col">교무실</th><th scope="col">관리</th></tr></thead>
             <tbody>
               {teachers.map((teacher) => (
                 <tr key={teacher.teacherId}>
@@ -67,10 +69,17 @@ export default function TeachersPage() {
                   <td>{teacher.subjectName ?? "—"}</td>
                   <td>{teacher.floor === null ? "—" : `${teacher.floor}층`}</td>
                   <td>{teacher.officeName ?? "—"}</td>
+                  <td>
+                    <EditButton type="button" variant="plain" aria-haspopup="dialog"
+                      aria-label={`${teacher.displayName} 선생님 정보 수정`} onClick={() => {
+                        setStatusMessage("");
+                        setTeacherToEdit(teacher);
+                      }}>수정</EditButton>
+                  </td>
                 </tr>
               ))}
               {teachers.length === 0 && (
-                <tr><EmptyCell colSpan={4}>
+                <tr><EmptyCell colSpan={5}>
                   {needsLogin ? <p role="status">선생님 정보를 조회하려면 관리자 로그인이 필요합니다.</p>
                     : list.isPending ? <p role="status">선생님 정보를 불러오는 중입니다.</p>
                     : list.isError ? <p role="alert">{errorStatus === 403 ? "선생님 정보를 조회할 권한이 없습니다." : "선생님 정보를 불러오지 못했습니다."}</p>
@@ -86,10 +95,15 @@ export default function TeachersPage() {
       </Panel>
       {registrationOpen && <RegisterTeacherModal teachers={allTeachers} onClose={() => setRegistrationOpen(false)}
         onRegistered={(displayName) => {
-          setRegisteredName(displayName);
+          setStatusMessage(`${displayName} 선생님을 등록했습니다.`);
           setQuery("");
           setFloor("");
           setRegistrationOpen(false);
+        }} />}
+      {teacherToEdit && <TeacherFormModal key={teacherToEdit.teacherId} teacher={teacherToEdit}
+        onClose={() => setTeacherToEdit(null)} onUpdated={(message) => {
+          setStatusMessage(message);
+          setTeacherToEdit(null);
         }} />}
     </Page>
   );
@@ -116,15 +130,17 @@ const Toolbar = styled.div`
   @media (max-width: 420px) { grid-template-columns: minmax(0, 1fr); }
 `;
 const RegisterButton = styled(FormButton)`height: 48px;`;
-const RegistrationStatus = styled.p`margin-bottom: 12px; color: ${colors.text};`;
+const TeacherStatus = styled.p`margin-bottom: 12px; color: ${colors.text};`;
 const TableWrapper = styled.div`overflow-x: auto;`;
 const Table = styled.table`
-  width: 100%; min-width: 460px; border-collapse: collapse; table-layout: fixed; text-align: left;
+  width: 100%; min-width: 560px; border-collapse: collapse; table-layout: fixed; text-align: left;
   th { height: 44px; padding: 0 16px; background: #F5F7FB; color: ${colors.textMuted}; font-weight: 500; font-size: 13px; }
   td { height: 68px; padding: 0 16px; border-bottom: 1px solid ${colors.border}; overflow-wrap: anywhere; }
   td:first-of-type { font-weight: 600; }
+  th:last-child, td:last-child { text-align: center; }
   tbody tr:hover { background: #FAFBFE; }
 `;
 const EmptyCell = styled.td`&& { height: 200px; text-align: center; color: ${colors.textMuted}; font-weight: 400; }`;
 const RetryButton = styled(FormButton)`height: 36px; margin-top: 12px;`;
+const EditButton = styled(FormButton)`height: 36px; min-width: 48px; padding: 6px 10px; font-size: 13px;`;
 const Total = styled.p`margin-top: 16px; font-size: 12px; color: ${colors.textMuted};`;
