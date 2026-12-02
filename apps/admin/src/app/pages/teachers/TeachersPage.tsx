@@ -50,7 +50,7 @@ export default function TeachersPage() {
           <TeacherSearch value={query} teachers={searchResults} onChange={setQuery}
             onSelect={(teacher) => setQuery(teacher.name)} hideEmpty />
           <FloorSelect compact includeAll floors={floors} label="층별 필터" value={floor} onChange={setFloor} />
-          <RegisterButton type="button" disabled={needsLogin || errorStatus === 403} onClick={() => {
+          <RegisterButton type="button" aria-haspopup="dialog" disabled={needsLogin || errorStatus === 403} onClick={() => {
             setRegisteredName("");
             setRegistrationOpen(true);
           }}><span aria-hidden="true">＋</span> 선생님 등록</RegisterButton>
@@ -108,7 +108,12 @@ const Toolbar = styled.div`
   display: grid; grid-template-columns: minmax(0, 1fr) 192px 220px; gap: 16px;
   margin-top: 24px; margin-bottom: 20px;
   @media (max-width: 980px) { grid-template-columns: minmax(0, 1fr) 140px 170px; }
-  @media (max-width: 700px) { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  @media (max-width: 850px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    > :first-child { grid-column: 1 / -1; }
+  }
+  @media (max-width: 420px) { grid-template-columns: minmax(0, 1fr); }
 `;
 const RegisterButton = styled(FormButton)`height: 48px;`;
 const RegistrationStatus = styled.p`margin-bottom: 12px; color: ${colors.text};`;
