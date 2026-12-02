@@ -52,8 +52,8 @@ export default function SignupInfoStep({
   const { mutate, reset, isPending, error } = useSignUp();
   const isPhoneDuplicated = error ? isPhoneDuplicatedError(error) : false;
   const formErrorMessage = error && !isPhoneDuplicated ? getSignUpErrorMessage(error) : undefined;
-  const canSubmit =
-    agreed && Boolean(values.birthMonth.trim()) && Boolean(values.birthDay.trim()) && !isPending;
+  const isFilled = Object.values(values).every((value) => value.trim() !== "");
+  const canSubmit = isFilled && agreed && !isPending;
 
   const handleChange =
     (key: keyof SignupInfoValues, format?: (value: string) => string) =>

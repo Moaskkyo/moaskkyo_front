@@ -35,7 +35,7 @@ export default function InviteCodeStep({ onVerify }: InviteCodeStepProps) {
         onChange={(event) => setInviteCode(event.target.value)}
       />
       {errorMessage && <ErrorBox role="alert">{errorMessage}</ErrorBox>}
-      <SubmitButton type="submit" disabled={isPending}>
+      <SubmitButton type="submit" disabled={isPending || !inviteCode.trim()}>
         {isPending ? "확인 중..." : "코드 확인"}
       </SubmitButton>
       <Footer>
