@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
-import { saveLoginSession } from "../model/saveLoginSession";
+import { saveAuthSession } from "@/shared/lib/auth";
 import type { LoginRequest } from "../model/types";
 import postLogin from "./postLogin";
 
@@ -20,7 +20,7 @@ export const useLogin = () => {
     onSuccess: (response) => {
       // 다른 계정으로 로그인했을 때 이전 계정의 데이터가 보이지 않도록 캐시를 비운다.
       queryClient.clear();
-      saveLoginSession(response);
+      saveAuthSession(response);
     },
   });
 };
