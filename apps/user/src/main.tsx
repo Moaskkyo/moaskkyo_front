@@ -15,6 +15,9 @@ if (!localStorage.getItem("schoolCode")) {
 if (!localStorage.getItem("grade")) {
   localStorage.setItem("grade", "2");
 }
+if (!localStorage.getItem("classNumber")) {
+  localStorage.setItem("classNumber", "1");
+}
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
