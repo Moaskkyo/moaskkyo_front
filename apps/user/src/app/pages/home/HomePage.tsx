@@ -8,18 +8,29 @@ export default function HomePage() {
   return (
     <div>
       <BirthdayBanner />
-      <TopRow>
-        <MainImageBanner />
-        <HomeCountdown />
-      </TopRow>
-      <ScheduleCountdown kind="EXAM" />
-      <ScheduleCountdown kind="VACATION" />
-      <MyDdayCard />
+      <Rows>
+        <Row>
+          <MainImageBanner />
+          <HomeCountdown />
+        </Row>
+        <Row>
+          <ScheduleCountdown kind="EXAM" />
+          <ScheduleCountdown kind="VACATION" />
+          <MyDdayCard />
+        </Row>
+      </Rows>
     </div>
   );
 }
 
-const TopRow = styled.div`
+// 윗줄(메인 이미지 + 하교)과 아랫줄(시험 · 방학 · 내 D-day)은 폭이 같게 맞춰져 있다.
+const Rows = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+`;
+
+const Row = styled.div`
   display: flex;
   gap: 24px;
 `;
