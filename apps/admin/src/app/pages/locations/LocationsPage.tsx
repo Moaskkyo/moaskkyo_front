@@ -1,22 +1,45 @@
 import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { deletePlace, getPlaces, type Place } from "../../../entities/place";
 import styled from "@emotion/styled";
 import { LocationFormModal } from "../../../features/add-location";
 import Card from "../../../shared/Card";
 import { FormButton } from "../../../shared/FormControls";
 import PageHeading from "../../../shared/PageHeading";
+import { colors } from "../../../shared/styles/colors";
 
 export default function LocationsPage() {
-  const [modalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState<Place | "new" | null>(null);
+  const client = useQueryClient();
+  const queryKey = ["admin", "places"] as const;
+  const places = useQuery({ queryKey, queryFn: ({ signal }) => getPlaces(signal), retry: false });
+  const refresh = () => client.invalidateQueries({ queryKey });
+  const remove = useMutation({ mutationFn: deletePlace, onSuccess: refresh });
 
   return (
     <>
       <Panel>
         <PageHeading title="장소 관리" description="교무실 위치를 추가할 수 있어요." />
-        <AddButton type="button" aria-haspopup="dialog" onClick={() => setModalOpen(true)}>
+        <AddButton type="button" aria-haspopup="dialog" onClick={() => setEditing("new")}>
           <span aria-hidden="true">＋</span> 장소 추가
         </AddButton>
       </Panel>
-      {modalOpen && <LocationFormModal onClose={() => setModalOpen(false)} />}
+      <ListPanel aria-label="장소 목록" aria-busy={places.isLoading}>
+        {places.isPending && places.isPaused && <p role="status">네트워크 연결을 기다리고 있어요.</p>}
+        {places.isError && <p role="alert">장소를 불러오지 못했어요. <button onClick={() => void places.refetch()}>다시 시도</button></p>}
+        {places.isSuccess && places.data.length === 0 && <p role="status">등록된 장소가 없어요.</p>}
+        {places.data?.map((place) => (
+          <Row key={place.placeId}>
+            <strong>{place.name}</strong><span>{place.floor}층</span>
+            <FormButton variant="plain" aria-label={`${place.name} 수정`} onClick={() => setEditing(place)}>수정</FormButton>
+            <FormButton variant="plain" disabled={remove.isPending} aria-label={`${place.name} 삭제`}
+              onClick={() => { if (window.confirm(`${place.name} 장소를 삭제할까요?`)) remove.mutate(place.placeId); }}>삭제</FormButton>
+          </Row>
+        ))}
+        {remove.isError && <p role="alert">장소를 삭제하지 못했어요. 다시 시도해 주세요.</p>}
+      </ListPanel>
+      {editing && <LocationFormModal place={editing === "new" ? undefined : editing}
+        onClose={() => setEditing(null)} onSaved={() => { setEditing(null); void refresh(); }} />}
     </>
   );
 }
@@ -31,6 +54,23 @@ const Panel = styled(Card)`
   border-radius: 12px;
 
   @media (max-width: 700px) { padding: 20px 16px; }
+`;
+
+const ListPanel = styled(Card)`
+  margin-top: 24px;
+  padding: 16px 24px;
+  font-size: 14px;
+  line-height: 1.5;
+  &:empty { display: none; }
+  > p { padding: 24px 0; text-align: center; color: ${colors.textMuted}; }
+`;
+
+const Row = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  strong { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 `;
 
 const AddButton = styled(FormButton)`
