@@ -7,7 +7,7 @@ import { colors } from "../../../shared/styles/colors";
 
 interface LocationFormModalProps {
   place?: Place;
-  onSaved: () => void;
+  onSaved: (name: string) => void;
   onClose: () => void;
 }
 
@@ -16,7 +16,7 @@ export default function LocationFormModal({ place, onSaved, onClose }: LocationF
   const [floor, setFloor] = useState(place?.floor.toString() ?? "");
   const save = useMutation({
     mutationFn: () => savePlace({ name: name.trim(), floor: Number(floor) }, place?.placeId),
-    onSuccess: onSaved,
+    onSuccess: ({ data }) => onSaved(data.name),
   });
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();

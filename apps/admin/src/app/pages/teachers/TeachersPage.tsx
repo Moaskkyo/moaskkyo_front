@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
+import { useState } from "react";
+import { useStatusToast } from "../../../shared/useStatusToast";
 import styled from "@emotion/styled";
 import { isAxiosError } from "axios";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -9,7 +9,7 @@ import { RegisterTeacherModal } from "../../../features/register-teacher";
 import { TeacherSearch } from "../../../features/search-teacher";
 import Card from "../../../shared/Card";
 import FloorSelect from "../../../shared/FloorSelect";
-import { FormButton } from "../../../shared/FormControls";
+import { DeleteButton, EditButton, FormButton } from "../../../shared/FormControls";
 import PageHeading from "../../../shared/PageHeading";
 import { getAdminAccessToken } from "../../../shared/api/instance";
 import { colors } from "../../../shared/styles/colors";
@@ -18,12 +18,7 @@ export default function TeachersPage() {
   const [query, setQuery] = useState("");
   const [floor, setFloor] = useState("");
   const [registrationOpen, setRegistrationOpen] = useState(false);
-  const [statusMessage, setStatusMessage] = useState("");
-  useEffect(() => {
-    if (!statusMessage) return;
-    const timeout = window.setTimeout(() => setStatusMessage(""), 3000);
-    return () => window.clearTimeout(timeout);
-  }, [statusMessage]);
+  const { toast, setStatusMessage } = useStatusToast();
   const [teacherToEdit, setTeacherToEdit] = useState<TeacherListItem | null>(null);
   const accessToken = getAdminAccessToken();
   const list = useTeachers(accessToken);
@@ -86,7 +81,7 @@ export default function TeachersPage() {
             setRegistrationOpen(true);
           }}><span aria-hidden="true">＋</span> 선생님 등록</RegisterButton>
         </Toolbar>
-        {statusMessage && createPortal(<TeacherStatus role="status">{statusMessage}</TeacherStatus>, document.body)}
+        {toast}
         <TableWrapper>
           <Table aria-label="선생님 목록" aria-busy={Boolean(accessToken) && list.isFetching}>
             <colgroup><col style={{ width: "28%" }} /><col style={{ width: "18%" }} /><col style={{ width: "12%" }} /><col /><col style={{ width: 152 }} /></colgroup>
@@ -163,17 +158,6 @@ const Toolbar = styled.div`
   @media (max-width: 420px) { grid-template-columns: minmax(0, 1fr); }
 `;
 const RegisterButton = styled(FormButton)`height: 48px;`;
-const TeacherStatus = styled.p`
-  position: fixed; bottom: calc(64px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); z-index: 1000;
-  width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; margin: 0;
-  padding: 12px 24px; border-radius: 999px; background: rgba(26, 36, 55, 0.85); color: white;
-  font-size: 14px; line-height: 1.5; text-align: center; overflow-wrap: anywhere;
-  box-shadow: 0 4px 16px rgba(26, 36, 55, 0.15); pointer-events: none;
-  @media (prefers-reduced-motion: no-preference) {
-    animation: teacher-status-fade 3s ease both;
-    @keyframes teacher-status-fade { 0%, 100% { opacity: 0; } 6%, 92% { opacity: 1; } }
-  }
-`;
 const TableWrapper = styled.div`overflow-x: auto;`;
 const Table = styled.table`
   width: 100%; min-width: 560px; border-collapse: collapse; table-layout: fixed; text-align: left;
@@ -185,6 +169,4 @@ const Table = styled.table`
 `;
 const EmptyCell = styled.td`&& { height: 200px; text-align: center; color: ${colors.textMuted}; font-weight: 400; }`;
 const RetryButton = styled(FormButton)`height: 36px; margin-top: 12px;`;
-const EditButton = styled(FormButton)`height: 36px; min-width: 48px; padding: 6px 10px; font-size: 13px;`;
-const DeleteButton = styled(EditButton)`margin-left: 8px; color: #C9182E;`;
 const Total = styled.p`margin-top: 16px; font-size: 12px; color: ${colors.textMuted};`;

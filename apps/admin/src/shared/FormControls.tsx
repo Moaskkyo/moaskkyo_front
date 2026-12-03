@@ -18,3 +18,6 @@ export const FormButton = styled.button<{ variant?: "primary" | "outline" | "pla
   font: inherit; font-size: 14px; font-weight: 700;
   &:disabled { cursor: not-allowed; color: #9BA8BE; background: #F1F4F7; border-color: ${colors.border}; }
 `;
+
+export const EditButton = styled(FormButton)`height: 36px; min-width: 48px; padding: 6px 10px; font-size: 13px;`;
+export const DeleteButton = styled(EditButton)`margin-left: 8px; color: #C9182E;`;
