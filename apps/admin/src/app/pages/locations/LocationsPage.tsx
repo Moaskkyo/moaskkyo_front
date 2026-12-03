@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { deletePlace, getPlaces, type Place } from "../../../entities/place";
+import { deletePlace, getPlaces, placeQueryKey, type Place } from "../../../entities/place";
 import styled from "@emotion/styled";
 import { LocationFormModal } from "../../../features/add-location";
 import Card from "../../../shared/Card";
@@ -14,7 +14,7 @@ export default function LocationsPage() {
   const [editing, setEditing] = useState<Place | "new" | null>(null);
   const { toast, setStatusMessage } = useStatusToast();
   const client = useQueryClient();
-  const queryKey = ["admin", "places"] as const;
+  const queryKey = placeQueryKey;
   const places = useQuery({ queryKey, queryFn: ({ signal }) => getPlaces(signal), retry: false });
   const refresh = () => client.invalidateQueries({ queryKey });
   const remove = useMutation({

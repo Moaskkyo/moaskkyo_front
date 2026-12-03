@@ -4,8 +4,7 @@ import type { TeacherListItem } from "../model/types";
 export interface CreateTeacherRequest {
   name: string;
   subjectId: number | null;
-  floor: number | null;
-  officeName: string | null;
+  placeId: number | null;
   confirmSameName: boolean;
 }
 

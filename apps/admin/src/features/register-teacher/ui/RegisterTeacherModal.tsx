@@ -8,6 +8,7 @@ import {
 } from "../../../entities/teacher";
 import { FormButton, TextInput } from "../../../shared/FormControls";
 import { SubjectSearch, type Subject } from "../../../entities/subject";
+import { PlaceSelect, placeLabel } from "../../../entities/place";
 import { colors } from "../../../shared/styles/colors";
 
 interface RegisterTeacherModalProps {
@@ -27,8 +28,7 @@ export default function RegisterTeacherModal({ teachers, onClose, onRegistered }
   const nameInput = "teacher-name";
   const [name, setName] = useState("");
   const [subject, setSubject] = useState<Subject | null>(null);
-  const [floor, setFloor] = useState("");
-  const [office, setOffice] = useState("");
+  const [placeId, setPlaceId] = useState<number | null>(null);
   const [selectedTeacher, setSelectedTeacher] = useState<TeacherListItem | null>(null);
   const [namesakeConfirmed, setNamesakeConfirmed] = useState(false);
   const [serverConflict, setServerConflict] = useState(false);
@@ -91,23 +91,9 @@ export default function RegisterTeacherModal({ teachers, onClose, onRegistered }
     event.preventDefault();
     if (registration.isPending || selectedTeacher) return;
 
-    const trimmedOffice = office.trim();
-    const floorInput = floor.trim();
-    const floorNumber = floorInput ? Number(floorInput.replace(/\s*층$/, "")) : null;
     if (!trimmedName) {
       setMessage("선생님 이름을 입력해 주세요.");
       document.getElementById(nameInput)?.focus();
-      return;
-    }
-    if (floorNumber !== null && (!/^-?\d+(?:\s*층)?$/.test(floorInput) ||
-        floorNumber < -2147483648 || floorNumber > 2147483647)) {
-      setMessage("층은 정수로 입력해 주세요.");
-      document.getElementById("teacher-floor")?.focus();
-      return;
-    }
-    if ((floorNumber !== null) !== Boolean(trimmedOffice)) {
-      setMessage("층과 교무실 이름을 함께 입력해 주세요.");
-      document.getElementById(floorNumber === null ? "teacher-floor" : "teacher-office")?.focus();
       return;
     }
     if ((sameName || serverConflict) && !namesakeConfirmed) {
@@ -119,8 +105,7 @@ export default function RegisterTeacherModal({ teachers, onClose, onRegistered }
     const request: CreateTeacherRequest = {
       name: trimmedName,
       subjectId: subject?.subjectId ?? null,
-      floor: floorNumber,
-      officeName: trimmedOffice || null,
+      placeId,
       confirmSameName: namesakeConfirmed,
     };
     setMessage("");
@@ -142,7 +127,7 @@ export default function RegisterTeacherModal({ teachers, onClose, onRegistered }
       }}>
         <h2 id="teacher-modal-title">{selectedTeacher ? "기존 선생님 정보" : "선생님 등록"}</h2>
         <Description id="teacher-modal-description">
-          {selectedTeacher ? "이미 등록된 선생님의 정보입니다." : "이름은 필수입니다. 교무실을 지정하려면 기존 교무실의 층과 이름을 함께 입력해 주세요."}
+          {selectedTeacher ? "이미 등록된 선생님의 정보입니다." : "이름은 필수입니다. 교무실은 장소 관리에 등록된 곳 중에서 고를 수 있어요."}
         </Description>
         <Fields disabled={registration.isPending}>
           <Field>
@@ -169,18 +154,13 @@ export default function RegisterTeacherModal({ teachers, onClose, onRegistered }
                   }} />}
             </Field>
             <Field>
-              <label htmlFor="teacher-floor">층 {!selectedTeacher && <OptionalMark>선택</OptionalMark>}</label>
-              <TextInput id="teacher-floor" inputMode="numeric" placeholder={selectedTeacher ? undefined : "예: 2"}
-                value={selectedTeacher ? selectedTeacher.floor?.toString() ?? "미지정" : floor}
-                readOnly={Boolean(selectedTeacher)} onChange={(event) => setFloor(event.target.value)} />
+              <label htmlFor="teacher-place">교무실 {!selectedTeacher && <OptionalMark>선택</OptionalMark>}</label>
+              {selectedTeacher
+                ? <TextInput id="teacher-place" readOnly value={selectedTeacher.floor === null || selectedTeacher.officeName === null
+                    ? "미지정" : placeLabel({ floor: selectedTeacher.floor, name: selectedTeacher.officeName })} />
+                : <PlaceSelect id="teacher-place" value={placeId} onChange={(value) => { setPlaceId(value); setMessage(""); }} />}
             </Field>
           </FieldRow>
-          <Field>
-            <label htmlFor="teacher-office">교무실 {!selectedTeacher && <OptionalMark>선택</OptionalMark>}</label>
-            <TextInput id="teacher-office" maxLength={255} placeholder={selectedTeacher ? undefined : "교무실 이름을 입력해 주세요"}
-              value={selectedTeacher ? selectedTeacher.officeName ?? "미지정" : office}
-              readOnly={Boolean(selectedTeacher)} onChange={(event) => setOffice(event.target.value)} />
-          </Field>
         </Fields>
         {!selectedTeacher && message && <Message role="alert">{message}</Message>}
         <Actions>

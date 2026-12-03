@@ -7,6 +7,7 @@ import {
 } from "../../../entities/teacher";
 import { FormButton, TextInput } from "../../../shared/FormControls";
 import { SubjectSearch, type Subject } from "../../../entities/subject";
+import { PlaceSelect } from "../../../entities/place";
 import { colors } from "../../../shared/styles/colors";
 
 interface TeacherFormModalProps {
@@ -27,8 +28,7 @@ export default function TeacherFormModal({ teacher, onClose, onUpdated }: Teache
   const [subject, setSubject] = useState<Subject | null>(teacher.subjectId === null ? null : {
     subjectId: teacher.subjectId, name: teacher.subjectName ?? "",
   });
-  const [floor, setFloor] = useState(teacher.floor?.toString() ?? "");
-  const [officeName, setOfficeName] = useState(teacher.officeName ?? "");
+  const [placeId, setPlaceId] = useState(teacher.placeId);
   const [message, setMessage] = useState("");
   const [confirmationRequest, setConfirmationRequest] = useState<UpdateTeacherRequest | null>(null);
   const queryClient = useQueryClient();
@@ -77,29 +77,14 @@ export default function TeacherFormModal({ teacher, onClose, onUpdated }: Teache
     if (update.isPending || confirmationRequest) return;
 
     const nextName = name.trim();
-    const floorInput = floor.trim();
-    const nextOffice = floorInput ? officeName.trim() || null : null;
-    const nextFloor = nextOffice === null ? null : Number(floorInput.replace(/\s*층$/, ""));
     if (!nextName) {
       setMessage("선생님 이름을 입력해 주세요.");
       dialog.current?.querySelector<HTMLInputElement>("#edit-teacher-name")?.focus();
       return;
     }
-    if (nextFloor !== null && (!/^-?\d+(?:\s*층)?$/.test(floorInput) ||
-        nextFloor < -2147483648 || nextFloor > 2147483647)) {
-      setMessage("층은 정수로 입력해 주세요.");
-      dialog.current?.querySelector<HTMLInputElement>("#edit-teacher-floor")?.focus();
-      return;
-    }
 
-    let request: UpdateTeacherRequest = {};
-    if (nextFloor !== teacher.floor || nextOffice !== teacher.officeName) {
-      if (nextFloor === null) {
-        request = { floor: null, officeName: null };
-      } else if (nextOffice !== null) {
-        request = { floor: nextFloor, officeName: nextOffice };
-      }
-    }
+    const request: UpdateTeacherRequest = {};
+    if (placeId !== teacher.placeId) request.placeId = placeId;
     if (nextName !== teacher.name) request.name = nextName;
     const subjectId = subject?.subjectId ?? null;
     if (subjectId !== teacher.subjectId) request.subjectId = subjectId;
@@ -118,7 +103,7 @@ export default function TeacherFormModal({ teacher, onClose, onUpdated }: Teache
       }}>
       <form onSubmit={submit}>
         <h2 id="edit-teacher-title">선생님 수정</h2>
-        <Description id="edit-teacher-description">층이나 교무실 이름 중 하나라도 비워 저장하면 교무실 연결이 해제됩니다.</Description>
+        <Description id="edit-teacher-description">교무실은 장소 관리에 등록된 곳 중에서 고를 수 있어요.</Description>
         <Fields disabled={update.isPending}>
           <Field>
             <label htmlFor="edit-teacher-name">선생님 이름 <RequiredMark>필수</RequiredMark></label>
@@ -132,16 +117,11 @@ export default function TeacherFormModal({ teacher, onClose, onUpdated }: Teache
                 onChange={(value) => { setSubject(value); clearFeedback(); }} />
             </Field>
             <Field>
-              <label htmlFor="edit-teacher-floor">층 <OptionalMark>선택</OptionalMark></label>
-              <TextInput id="edit-teacher-floor" inputMode="numeric" placeholder="예: 2" value={floor}
-                onChange={(event) => { setFloor(event.target.value); clearFeedback(); }} />
+              <label htmlFor="edit-teacher-place">교무실 <OptionalMark>선택</OptionalMark></label>
+              <PlaceSelect id="edit-teacher-place" value={placeId}
+                onChange={(value) => { setPlaceId(value); clearFeedback(); }} />
             </Field>
           </FieldRow>
-          <Field>
-            <label htmlFor="edit-teacher-office">교무실 <OptionalMark>선택</OptionalMark></label>
-            <TextInput id="edit-teacher-office" maxLength={255} value={officeName}
-              onChange={(event) => { setOfficeName(event.target.value); clearFeedback(); }} />
-          </Field>
           {message && <Message role="alert">{message}</Message>}
         </Fields>
         <Actions>
