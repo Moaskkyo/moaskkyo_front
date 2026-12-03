@@ -37,6 +37,21 @@ export default function Layout() {
     return () => window.clearTimeout(timer);
   }, [expiresAt, navigate, pathname, queryClient]);
 
+  useEffect(() => {
+    // 같은 탭에서 세션을 지워도 이벤트가 오지 않으므로, 주기적으로·탭에 돌아올 때 확인해 바로 로그인 화면으로 보낸다.
+    const check = () => {
+      if (readAdminSession()) return;
+      queryClient.clear();
+      navigate("/login", { replace: true });
+    };
+    const timer = window.setInterval(check, 1000);
+    window.addEventListener("focus", check);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", check);
+    };
+  }, [navigate, queryClient]);
+
   if (!session) return <Navigate to="/login" replace />;
 
   return (
