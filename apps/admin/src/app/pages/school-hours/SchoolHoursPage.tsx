@@ -1,46 +1,59 @@
 import styled from "@emotion/styled";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { isAxiosError } from "axios";
 import PageHeading from "../../../shared/PageHeading";
 import { useRef, useState } from "react";
 import Card from "../../../shared/Card";
+import { deleteHomeTime, getHomeTime, homeTimeQueryKey, saveHomeTime } from "../../../entities/home-time";
 import { dateKey, dateLabel, monthDays, weekdays } from "../../../shared/lib/calendar";
 import { colors } from "../../../shared/styles/colors";
 
-const storageKey = "moaskkyo.dismissal";
+const DEFAULT_TIME = "16:30";
 const monthLabel = new Intl.DateTimeFormat("ko-KR", { year: "numeric", month: "long" });
 const fullDate = new Intl.DateTimeFormat("ko-KR", { dateStyle: "full" });
 const pad = (value: number) => String(value).padStart(2, "0");
 
-function initialSchedule() {
-  const fallback = { date: new Date(), time: "16:30" };
-  try {
-    const stored = JSON.parse(localStorage.getItem(storageKey) ?? "null");
-    if (typeof stored?.date !== "string" || typeof stored?.time !== "string") return fallback;
-    const date = new Date(`${stored.date}T00:00:00`);
-    if (dateKey(date) === stored.date && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(stored.time)) {
-      return { date, time: stored.time as string };
-    }
-  } catch {
-    return fallback;
-  }
-  return fallback;
-}
-
 export default function SchoolHoursPage() {
-  const [schedule, setSchedule] = useState(initialSchedule);
+  const [schedule, setSchedule] = useState(() => ({ date: new Date() }));
+  // 사용자가 고른 시간. 날짜가 바뀌면 그날 저장된 시간(없으면 기본 시간)을 보여준다.
+  const [timeDraft, setTimeDraft] = useState<{ date: string; time: string } | null>(null);
   const [month, setMonth] = useState(schedule.date);
   const [picker, setPicker] = useState<"date" | "time" | null>(null);
   const [feedback, setFeedback] = useState("");
   const dateButton = useRef<HTMLButtonElement>(null);
   const timeButton = useRef<HTMLButtonElement>(null);
-  const [hour, minute] = schedule.time.split(":").map(Number);
+  const client = useQueryClient();
+  const selectedDate = dateKey(schedule.date);
+  const saved = useQuery({
+    queryKey: [...homeTimeQueryKey, selectedDate],
+    queryFn: ({ signal }) => getHomeTime(selectedDate, signal),
+    retry: false,
+  });
+  const time = timeDraft?.date === selectedDate ? timeDraft.time : saved.data?.dismissalTime ?? DEFAULT_TIME;
+  const [hour, minute] = time.split(":").map(Number);
+  const mutation = useMutation({
+    mutationFn: async (action: "save" | "delete") => {
+      if (action === "delete") {
+        if (saved.data) await deleteHomeTime(saved.data.homeTimeId);
+        return;
+      }
+      await saveHomeTime(selectedDate, time, saved.data?.homeTimeId);
+    },
+    onSuccess: (_, action) => {
+      setFeedback(action === "delete" ? "하교 시간을 삭제했습니다." : "하교 시간을 저장했습니다.");
+      return client.invalidateQueries({ queryKey: homeTimeQueryKey });
+    },
+    onError: (error) => {
+      const data = isAxiosError<{ message?: string }>(error) ? error.response?.data : undefined;
+      setFeedback(data?.message || "하교 시간을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+    },
+  });
 
   function chooseTime(unit: "hour" | "minute", value: number) {
-    setSchedule((current) => {
-      const [currentHour, currentMinute] = current.time.split(":");
-      return {
-        ...current,
-        time: unit === "hour" ? `${pad(value)}:${currentMinute}` : `${currentHour}:${pad(value)}`,
-      };
+    const [currentHour, currentMinute] = time.split(":");
+    setTimeDraft({
+      date: selectedDate,
+      time: unit === "hour" ? `${pad(value)}:${currentMinute}` : `${currentHour}:${pad(value)}`,
     });
     setFeedback("");
   }
@@ -58,12 +71,8 @@ export default function SchoolHoursPage() {
         <Form onSubmit={(event) => {
           event.preventDefault();
           setPicker(null);
-          try {
-            localStorage.setItem(storageKey, JSON.stringify({ date: dateKey(schedule.date), time: schedule.time }));
-            setFeedback("하교 시간을 저장했습니다.");
-          } catch {
-            setFeedback("하교 시간을 저장하지 못했습니다. 브라우저 저장 공간을 확인해 주세요.");
-          }
+          setFeedback("");
+          mutation.mutate("save");
         }}>
           <Field onBlur={(event) => {
             if (!event.currentTarget.contains(event.relatedTarget)) setPicker(null);
@@ -97,7 +106,7 @@ export default function SchoolHoursPage() {
                     return (
                       <button key={key} type="button" aria-label={fullDate.format(day)}
                         aria-pressed={key === dateKey(schedule.date)} onClick={() => {
-                          setSchedule({ ...schedule, date: day });
+                          setSchedule({ date: day });
                           setFeedback("");
                           setPicker(null);
                           dateButton.current?.focus();
@@ -122,7 +131,7 @@ export default function SchoolHoursPage() {
             <Trigger type="button" ref={timeButton} aria-labelledby="dismissal-time-label dismissal-time-value"
               aria-expanded={picker === "time"} aria-controls={picker === "time" ? "dismissal-clock" : undefined}
               onClick={() => setPicker(picker === "time" ? null : "time")}>
-              <span id="dismissal-time-value">{schedule.time}</span>
+              <span id="dismissal-time-value">{time}</span>
             </Trigger>
             {picker === "time" && (
               <Clock id="dismissal-clock" role="group" aria-label="시간 선택">
@@ -136,8 +145,14 @@ export default function SchoolHoursPage() {
               </Clock>
             )}
           </Field>
-          <p role="status">{feedback || "설정은 이 브라우저에 저장됩니다."}</p>
-          <Save type="submit">저장</Save>
+          <p role="status">{feedback || (saved.isError ? "하교 시간을 불러오지 못했어요."
+            : saved.isSuccess && !saved.data ? "이 날짜에는 등록된 하교 시간이 없어요." : "")}</p>
+          <Buttons>
+            {saved.data && <Delete type="button" disabled={mutation.isPending} onClick={() => {
+              if (window.confirm(`${dateLabel(schedule.date)} 하교 시간을 삭제할까요?`)) { setFeedback(""); mutation.mutate("delete"); }
+            }}>삭제</Delete>}
+            <Save type="submit" disabled={mutation.isPending || saved.isLoading}>{mutation.isPending ? "저장 중" : "저장"}</Save>
+          </Buttons>
         </Form>
       </Panel>
     </>
@@ -270,4 +285,21 @@ const Save = styled.button`
   font-weight: 700;
   cursor: pointer;
   &:hover { background: #254bc0; }
+`;
+
+const Buttons = styled.div`
+  display: flex;
+  gap: 12px;
+  &:has(button + button) > button:first-of-type { width: 120px; flex: none; }
+  > button:disabled { opacity: .6; cursor: default; }
+`;
+
+const Delete = styled.button`
+  min-height: 42px;
+  border: 1px solid #D6E0F2;
+  border-radius: 7px;
+  background: white;
+  color: #C9182E;
+  font-weight: 700;
+  cursor: pointer;
 `;
