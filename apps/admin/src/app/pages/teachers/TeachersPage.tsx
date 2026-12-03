@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import styled from "@emotion/styled";
 import { isAxiosError } from "axios";
-import { useTeachers, type TeacherListItem } from "../../../entities/teacher";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { deleteTeacher, teacherListQueryKey, useTeachers, type TeacherListItem } from "../../../entities/teacher";
 import { TeacherFormModal } from "../../../features/edit-teacher";
 import { RegisterTeacherModal } from "../../../features/register-teacher";
 import { TeacherSearch } from "../../../features/search-teacher";
@@ -17,9 +19,36 @@ export default function TeachersPage() {
   const [floor, setFloor] = useState("");
   const [registrationOpen, setRegistrationOpen] = useState(false);
   const [statusMessage, setStatusMessage] = useState("");
+  useEffect(() => {
+    if (!statusMessage) return;
+    const timeout = window.setTimeout(() => setStatusMessage(""), 3000);
+    return () => window.clearTimeout(timeout);
+  }, [statusMessage]);
   const [teacherToEdit, setTeacherToEdit] = useState<TeacherListItem | null>(null);
   const accessToken = getAdminAccessToken();
   const list = useTeachers(accessToken);
+  const queryClient = useQueryClient();
+  const removal = useMutation({
+    mutationFn: (teacher: TeacherListItem) => deleteTeacher(teacher.teacherId),
+    retry: false,
+    onSuccess: async (_, teacher) => {
+      setStatusMessage(`${teacher.displayName} 선생님을 삭제했습니다.`);
+      await queryClient.invalidateQueries({ queryKey: teacherListQueryKey });
+    },
+    onError: (error) => {
+      const response = isAxiosError<{ message?: string; code?: string }>(error) ? error.response : undefined;
+      setStatusMessage(response?.data?.message || "선생님 정보를 삭제하지 못했습니다.");
+      if (response?.data?.code === "TEACHER_NOT_FOUND") {
+        void queryClient.invalidateQueries({ queryKey: teacherListQueryKey });
+      }
+    },
+  });
+
+  function confirmDeletion(teacher: TeacherListItem) {
+    if (!window.confirm(`${teacher.displayName} 선생님을 삭제할까요? 이 선생님의 자습 감독 기록도 함께 삭제됩니다.`)) return;
+    setStatusMessage("");
+    removal.mutate(teacher);
+  }
   const errorStatus = isAxiosError(list.error) ? list.error.response?.status : undefined;
   const needsLogin = !accessToken || errorStatus === 401;
   const canRetry = list.isError && !needsLogin && errorStatus !== 403;
@@ -57,10 +86,10 @@ export default function TeachersPage() {
             setRegistrationOpen(true);
           }}><span aria-hidden="true">＋</span> 선생님 등록</RegisterButton>
         </Toolbar>
-        {statusMessage && <TeacherStatus role="status">{statusMessage}</TeacherStatus>}
+        {statusMessage && createPortal(<TeacherStatus role="status">{statusMessage}</TeacherStatus>, document.body)}
         <TableWrapper>
           <Table aria-label="선생님 목록" aria-busy={Boolean(accessToken) && list.isFetching}>
-            <colgroup><col style={{ width: "28%" }} /><col style={{ width: "18%" }} /><col style={{ width: "12%" }} /><col /><col style={{ width: 112 }} /></colgroup>
+            <colgroup><col style={{ width: "28%" }} /><col style={{ width: "18%" }} /><col style={{ width: "12%" }} /><col /><col style={{ width: 152 }} /></colgroup>
             <thead><tr><th scope="col">선생님 이름</th><th scope="col">과목</th><th scope="col">층</th><th scope="col">교무실</th><th scope="col">관리</th></tr></thead>
             <tbody>
               {teachers.map((teacher) => (
@@ -70,11 +99,15 @@ export default function TeachersPage() {
                   <td>{teacher.floor === null ? "—" : `${teacher.floor}층`}</td>
                   <td>{teacher.officeName ?? "—"}</td>
                   <td>
-                    <EditButton type="button" variant="plain" aria-haspopup="dialog"
+                    <EditButton type="button" variant="plain" aria-haspopup="dialog" disabled={removal.isPending}
                       aria-label={`${teacher.displayName} 선생님 정보 수정`} onClick={() => {
                         setStatusMessage("");
                         setTeacherToEdit(teacher);
                       }}>수정</EditButton>
+                    <DeleteButton type="button" variant="plain" disabled={removal.isPending}
+                      aria-label={`${teacher.displayName} 선생님 정보 삭제`} onClick={() => confirmDeletion(teacher)}>
+                      {removal.isPending && removal.variables.teacherId === teacher.teacherId ? "삭제 중" : "삭제"}
+                    </DeleteButton>
                   </td>
                 </tr>
               ))}
@@ -130,7 +163,17 @@ const Toolbar = styled.div`
   @media (max-width: 420px) { grid-template-columns: minmax(0, 1fr); }
 `;
 const RegisterButton = styled(FormButton)`height: 48px;`;
-const TeacherStatus = styled.p`margin-bottom: 12px; color: ${colors.text};`;
+const TeacherStatus = styled.p`
+  position: fixed; bottom: calc(64px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); z-index: 1000;
+  width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; margin: 0;
+  padding: 12px 24px; border-radius: 999px; background: rgba(26, 36, 55, 0.85); color: white;
+  font-size: 14px; line-height: 1.5; text-align: center; overflow-wrap: anywhere;
+  box-shadow: 0 4px 16px rgba(26, 36, 55, 0.15); pointer-events: none;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: teacher-status-fade 3s ease both;
+    @keyframes teacher-status-fade { 0%, 100% { opacity: 0; } 6%, 92% { opacity: 1; } }
+  }
+`;
 const TableWrapper = styled.div`overflow-x: auto;`;
 const Table = styled.table`
   width: 100%; min-width: 560px; border-collapse: collapse; table-layout: fixed; text-align: left;
@@ -143,4 +186,5 @@ const Table = styled.table`
 const EmptyCell = styled.td`&& { height: 200px; text-align: center; color: ${colors.textMuted}; font-weight: 400; }`;
 const RetryButton = styled(FormButton)`height: 36px; margin-top: 12px;`;
 const EditButton = styled(FormButton)`height: 36px; min-width: 48px; padding: 6px 10px; font-size: 13px;`;
+const DeleteButton = styled(EditButton)`margin-left: 8px; color: #C9182E;`;
 const Total = styled.p`margin-top: 16px; font-size: 12px; color: ${colors.textMuted};`;

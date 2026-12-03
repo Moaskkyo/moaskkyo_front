@@ -10,6 +10,8 @@ export interface CreateTeacherRequest {
 }
 
 export async function createTeacher(request: CreateTeacherRequest) {
-  const { data } = await adminApi.post<Omit<TeacherListItem, "subjectName">>("/api/admin/teachers", request);
+  const { data } = await adminApi.post<Omit<TeacherListItem, "subjectName">>("/api/admin/teachers", request, {
+    timeout: 15000,
+  });
   return data;
 }
