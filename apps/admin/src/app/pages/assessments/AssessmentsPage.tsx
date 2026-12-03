@@ -1,6 +1,11 @@
 import { useState } from "react";
 import styled from "@emotion/styled";
-import { assessmentTarget, classes, grades, mockAssessments, subjects, type Assessment } from "../../../entities/assessment";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  assessmentQueryKey, assessmentTarget, defaultClassesByGrade, getAssessments, type Assessment,
+} from "../../../entities/assessment";
+import { getMetadata } from "../../../entities/exam-timetable";
+import { readAdminSession } from "../../../shared/model/adminSession";
 import { AssessmentFormModal } from "../../../features/edit-assessment";
 import Card from "../../../shared/Card";
 import { FormButton, TextInput } from "../../../shared/FormControls";
@@ -10,7 +15,26 @@ import { colors } from "../../../shared/styles/colors";
 const pageSize = 6;
 
 export function AssessmentsPage() {
-  const [assessments, setAssessments] = useState(mockAssessments);
+  const client = useQueryClient();
+  const list = useQuery({ queryKey: assessmentQueryKey, queryFn: ({ signal }) => getAssessments(signal), retry: false });
+  const assessments = list.data ?? [];
+  // 학년별 반은 시험 시간표 화면과 같은 나이스 학급 정보를 쓴다.
+  const [now] = useState(() => new Date());
+  const year = now.getFullYear() - Number(now.getMonth() < 2);
+  const session = readAdminSession();
+  const atpt = session?.atptCode ?? "";
+  const school = session?.schoolCode ?? "";
+  const metadata = useQuery({
+    queryKey: ["exam-metadata", atpt, school, year],
+    queryFn: ({ signal }) => getMetadata(atpt, school, year, signal),
+    enabled: Boolean(atpt && school),
+    retry: false,
+  });
+  const classesByGrade = metadata.data && Object.keys(metadata.data.classes).length
+    ? metadata.data.classes : defaultClassesByGrade;
+  const grades = Object.keys(classesByGrade);
+  const classes = [...new Set(Object.values(classesByGrade).flat())].sort((a, b) => a - b).map(String);
+  const subjects = [...new Set(assessments.map((item) => item.subjectName))].sort();
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState("");
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -22,10 +46,10 @@ export function AssessmentsPage() {
   const [status, setStatus] = useState("");
 
   const filtered = assessments.filter((item) =>
-    (!subject || subject === item.subject) &&
-    (!grade || grade === item.grade) &&
-    (!classNumber || classNumber === item.classNumber)
-  ).sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+    (!subject || subject === item.subjectName) &&
+    (!grade || grade === String(item.grade)) &&
+    (!classNumber || item.classNumbers.includes(Number(classNumber)))
+  ).sort((a, b) => a.endDate.localeCompare(b.endDate));
   const matches = (item: Assessment, term: string) => item.title.toLocaleLowerCase().includes(term.trim().toLocaleLowerCase());
   const suggestions = query.trim() ? filtered.filter((item) => matches(item, query)) : [];
   const results = filtered.filter((item) => matches(item, search));
@@ -40,12 +64,10 @@ export function AssessmentsPage() {
     setPage(1);
   }
 
-  function save(draft: Omit<Assessment, "id">) {
-    const existing = modal?.assessment;
-    const item = { ...draft, id: existing?.id ?? crypto.randomUUID() };
-    setAssessments((current) => existing ? current.map((entry) => entry.id === item.id ? item : entry) : [...current, item]);
-    setStatus(`${item.title} 수행평가가 ${existing ? "수정" : "등록"}되었습니다.`);
+  function saved(message: string) {
+    setStatus(message);
     setModal(null);
+    void client.invalidateQueries({ queryKey: assessmentQueryKey });
   }
 
   return (
@@ -81,13 +103,13 @@ export function AssessmentsPage() {
                 <p role="status">연관 검색 {suggestions.length}건</p>
                 <ul aria-label="연관 검색 결과">
                   {suggestions.map((item) => (
-                    <li key={item.id}>
+                    <li key={item.assessmentId}>
                       <button type="button" onClick={(event) => {
                         event.currentTarget.closest("form")?.querySelector("input")?.focus();
                         searchFor(item.title);
                       }}>
                         <strong>{item.title}</strong>
-                        <span>{item.subject} · {assessmentTarget(item)} · {item.dueDate.slice(5).replace("-", ".")} 마감</span>
+                        <span>{item.subjectName} · {assessmentTarget(item, classesByGrade[item.grade] ?? [])} · {item.endDate.slice(5).replace("-", ".")} 마감</span>
                       </button>
                     </li>
                   ))}
@@ -117,18 +139,20 @@ export function AssessmentsPage() {
             </tr></thead>
             <tbody>
               {results.slice(start, start + pageSize).map((item) => (
-                <tr key={item.id}>
-                  <td><time dateTime={item.dueDate}>{item.dueDate.replaceAll("-", ".")}</time></td>
-                  <td className="subject">{item.subject}</td>
+                <tr key={item.assessmentId}>
+                  <td><time dateTime={item.endDate}>{item.endDate.replaceAll("-", ".")}</time></td>
+                  <td className="subject">{item.subjectName}</td>
                   <th scope="row">{item.title}</th>
-                  <td>{assessmentTarget(item)}</td>
+                  <td>{assessmentTarget(item, classesByGrade[item.grade] ?? [])}</td>
                   <td><EditButton type="button" aria-label={`${item.title} 수정`} onClick={() => {
                     setStatus("");
                     setModal({ assessment: item });
                   }}>수정</EditButton></td>
                 </tr>
               ))}
-              {!results.length && <tr><td colSpan={5} className="empty">조건에 맞는 수행평가가 없습니다.</td></tr>}
+              {list.isError && <tr><td colSpan={5} className="empty" role="alert">수행평가를 불러오지 못했어요. <button type="button" onClick={() => void list.refetch()}>다시 시도</button></td></tr>}
+              {list.isLoading && <tr><td colSpan={5} className="empty">수행평가를 불러오는 중이에요.</td></tr>}
+              {list.isSuccess && !results.length && <tr><td colSpan={5} className="empty">조건에 맞는 수행평가가 없습니다.</td></tr>}
             </tbody>
           </table>
         </TableRegion>
@@ -149,7 +173,7 @@ export function AssessmentsPage() {
         </Footer>
         <Status role="status">{status}</Status>
       </ListCard>
-      {modal && <AssessmentFormModal assessment={modal.assessment} onClose={() => setModal(null)} onSave={save} />}
+      {modal && <AssessmentFormModal assessment={modal.assessment} classesByGrade={classesByGrade} onClose={() => setModal(null)} onSaved={saved} />}
     </>
   );
 }

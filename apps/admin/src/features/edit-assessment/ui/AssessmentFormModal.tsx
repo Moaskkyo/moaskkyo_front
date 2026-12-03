@@ -1,23 +1,79 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import styled from "@emotion/styled";
-import { classes, grades, subjects, type Assessment } from "../../../entities/assessment";
+import { useMutation } from "@tanstack/react-query";
+import { isAxiosError } from "axios";
+import { deleteAssessment, saveAssessment, type Assessment } from "../../../entities/assessment";
+import { SubjectSearch, type Subject } from "../../../entities/subject";
 import { FormButton, TextInput } from "../../../shared/FormControls";
 import { colors } from "../../../shared/styles/colors";
 import AssessmentDatePicker from "./AssessmentDatePicker";
 
-const emptyDraft = { title: "", subject: "", dueDate: "", grade: "", classNumber: "", description: "" };
-
 interface Props {
   assessment?: Assessment;
+  classesByGrade: Record<number, number[]>;
   onClose: () => void;
-  onSave: (assessment: Omit<Assessment, "id">) => void;
+  onSaved: (message: string) => void;
 }
 
-export default function AssessmentFormModal({ assessment, onClose, onSave }: Props) {
+interface ApiError {
+  message?: string;
+  errors?: { message: string }[];
+}
+
+interface Draft {
+  title: string;
+  subject: Subject | null;
+  dueDate: string;
+  grade: string;
+  classNumber: string;
+  description: string;
+}
+
+// 대상 반이 한 반이면 그 반, 아니면 "전체 반"으로 보여준다.
+function toDraft(assessment?: Assessment): Draft {
+  if (!assessment) return { title: "", subject: null, dueDate: "", grade: "", classNumber: "", description: "" };
+  return {
+    title: assessment.title,
+    subject: { subjectId: assessment.subjectId, name: assessment.subjectName },
+    dueDate: assessment.endDate,
+    grade: String(assessment.grade),
+    classNumber: assessment.classNumbers.length === 1 ? String(assessment.classNumbers[0]) : "",
+    description: assessment.content ?? "",
+  };
+}
+
+export default function AssessmentFormModal({ assessment, classesByGrade, onClose, onSaved }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [draft, setDraft] = useState(assessment ?? emptyDraft);
+  const [draft, setDraft] = useState(() => toDraft(assessment));
   const [error, setError] = useState("");
   const action = assessment ? "수정" : "등록";
+  const grades = Object.keys(classesByGrade).map(Number);
+  const classes = classesByGrade[Number(draft.grade)] ?? [];
+  const mutation = useMutation({
+    mutationFn: async (kind: "save" | "delete") => {
+      if (kind === "delete") {
+        if (assessment) await deleteAssessment(assessment.assessmentId);
+        return;
+      }
+      if (!draft.subject) return;
+      // 화면에는 마감일만 있어 시작일 · 종료일을 같은 날로 보낸다. 기존 시작일이 마감일보다 앞이면 유지한다.
+      const startDate = assessment && assessment.startDate <= draft.dueDate ? assessment.startDate : draft.dueDate;
+      await saveAssessment({
+        subjectId: draft.subject.subjectId,
+        title: draft.title.trim(),
+        grade: Number(draft.grade),
+        classNumbers: draft.classNumber ? [Number(draft.classNumber)] : classes,
+        startDate,
+        endDate: draft.dueDate,
+        content: draft.description.trim() || null,
+      }, assessment?.assessmentId);
+    },
+    onSuccess: (_, kind) => onSaved(`${draft.title.trim() || assessment?.title} 수행평가가 ${kind === "delete" ? "삭제" : action}되었습니다.`),
+    onError: (failure) => {
+      const data = isAxiosError<ApiError>(failure) ? failure.response?.data : undefined;
+      setError(data?.errors?.[0]?.message || data?.message || `수행평가를 ${action}하지 못했습니다. 잠시 후 다시 시도해 주세요.`);
+    },
+  });
 
   useEffect(() => {
     const element = dialog.current;
@@ -29,20 +85,29 @@ export default function AssessmentFormModal({ assessment, onClose, onSave }: Pro
     };
   }, []);
 
-  function update(field: keyof typeof emptyDraft, value: string) {
+  function update<K extends keyof Draft>(field: K, value: Draft[K]) {
     setDraft((current) => ({ ...current, [field]: value }));
     setError("");
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!draft.title.trim() || !draft.dueDate) {
-      const field = !draft.title.trim() ? "assessment-title" : "assessment-date";
-      setError(field === "assessment-title" ? "수행평가명을 입력해 주세요." : "마감일을 선택해 주세요.");
-      document.getElementById(field)?.focus();
+    const missing = !draft.title.trim() ? ["assessment-title", "수행평가명을 입력해 주세요."]
+      : !draft.subject ? ["assessment-subject", "과목을 선택해 주세요."]
+      : !draft.dueDate ? ["assessment-date", "마감일을 선택해 주세요."]
+      : !classes.length ? ["assessment-grade", "학년을 선택해 주세요."] : null;
+    if (missing) {
+      setError(missing[1]);
+      document.getElementById(missing[0])?.focus();
       return;
     }
-    onSave({ ...draft, title: draft.title.trim(), description: draft.description.trim() });
+    mutation.mutate("save");
+  }
+
+  function remove() {
+    if (!assessment || !window.confirm(`${assessment.title} 수행평가를 삭제할까요?`)) return;
+    setError("");
+    mutation.mutate("delete");
   }
 
   return (
@@ -52,20 +117,18 @@ export default function AssessmentFormModal({ assessment, onClose, onSave }: Pro
         <Description id="assessment-modal-description">대상 학급과 마감일을 설정하고 평가 내용을 입력해 주세요.</Description>
         <Fields>
           <label className="wide">수행평가명
-            <TextInput id="assessment-title" required value={draft.title} onChange={(event) => update("title", event.target.value)} placeholder="수행평가명을 입력해 주세요" />
+            <TextInput id="assessment-title" required maxLength={255} value={draft.title} onChange={(event) => update("title", event.target.value)} placeholder="수행평가명을 입력해 주세요" />
           </label>
-          <label>과목
-            <select required value={draft.subject} onChange={(event) => update("subject", event.target.value)}>
-              <option value="" disabled>과목 선택</option>
-              {subjects.map((subject) => <option key={subject}>{subject}</option>)}
-            </select>
-          </label>
+          <div className="field">
+            <label htmlFor="assessment-subject">과목</label>
+            <SubjectSearch id="assessment-subject" value={draft.subject} onChange={(subject) => update("subject", subject)} />
+          </div>
           <div className="field">
             <label htmlFor="assessment-date">마감일</label>
             <AssessmentDatePicker value={draft.dueDate} onChange={(date) => update("dueDate", date)} />
           </div>
           <label>학년
-            <select required value={draft.grade} onChange={(event) => update("grade", event.target.value)}>
+            <select id="assessment-grade" required value={draft.grade} onChange={(event) => { update("grade", event.target.value); update("classNumber", ""); }}>
               <option value="" disabled>학년 선택</option>
               {grades.map((grade) => <option key={grade} value={grade}>{grade}학년</option>)}
             </select>
@@ -77,13 +140,14 @@ export default function AssessmentFormModal({ assessment, onClose, onSave }: Pro
             </select>
           </label>
           <label className="wide">평가 내용
-            <textarea value={draft.description} onChange={(event) => update("description", event.target.value)} placeholder="제출 방법과 평가 내용을 입력해 주세요." />
+            <textarea maxLength={500} value={draft.description} onChange={(event) => update("description", event.target.value)} placeholder="제출 방법과 평가 내용을 입력해 주세요." />
           </label>
         </Fields>
         <Actions>
           <ErrorMessage role="alert">{error}</ErrorMessage>
+          {assessment && <FormButton type="button" variant="plain" disabled={mutation.isPending} onClick={remove}>삭제</FormButton>}
           <FormButton type="button" variant="plain" onClick={onClose}>취소</FormButton>
-          <FormButton type="submit">{action}</FormButton>
+          <FormButton type="submit" disabled={mutation.isPending}>{mutation.isPending ? "저장 중" : action}</FormButton>
         </Actions>
       </form>
     </Dialog>
@@ -135,6 +199,7 @@ const Actions = styled.div`
   grid-template-columns: 1fr 2.15fr;
   gap: 16px;
   margin-top: 32px;
+  &:has(> button:nth-of-type(3)) { grid-template-columns: 1fr 1fr 2fr; }
 `;
 const ErrorMessage = styled.p`
   grid-column: 1 / -1;
