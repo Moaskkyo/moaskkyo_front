@@ -22,8 +22,10 @@ export default function CalendarMonth({ month, schedules, onSelectDate, onSelect
           <DateButton type="button" aria-label={`${dateLabel(date)} 일정 추가`} onClick={() => onSelectDate(date)}>
             <Day $today={key === today} aria-current={key === today ? "date" : undefined}>{date.getDate()}</Day>
           </DateButton>
-          <Events>{schedules.filter((item) => item.date === key).map((schedule) =>
-            <EventButton type="button" key={schedule.id} onClick={() => onSelectSchedule(date, schedule)} aria-label={`${schedule.title} 내용 확인`}>{schedule.title}</EventButton>)}</Events>
+          <Events>{schedules.filter((item) => item.startDate <= key && key <= item.endDate).map((schedule) =>
+            schedule.type === "REGISTERED"
+              ? <EventButton type="button" key={`${schedule.type}-${schedule.academicId}`} onClick={() => onSelectSchedule(date, schedule)} aria-label={`${schedule.title} 내용 확인`}>{schedule.title}</EventButton>
+              : <ExternalEvent key={`${schedule.type}-${schedule.startDate}-${schedule.title}`} $holiday={schedule.type === "HOLIDAY"}>{schedule.title}</ExternalEvent>)}</Events>
         </Cell>;
       })}
     </tr>)}</tbody>
@@ -58,4 +60,11 @@ const EventButton = styled.button`
   padding: 5px 8px; background: ${colors.primarySoft}; color: ${colors.primary}; cursor: pointer;
   font-size: 12px; line-height: 16px; text-align: left; overflow-wrap: anywhere;
   &:hover { background: #DFE8FF; }
+`;
+// 공휴일 · 나이스 일정은 학교에서 수정할 수 없어 눌리지 않는 표시로 보여준다.
+const ExternalEvent = styled.span<{ $holiday: boolean }>`
+  display: block; border-radius: 4px; padding: 5px 8px;
+  background: ${({ $holiday }) => $holiday ? "#FFECEE" : colors.background};
+  color: ${({ $holiday }) => $holiday ? "#C9182E" : "#7F8DA7"};
+  font-size: 12px; line-height: 16px; overflow-wrap: anywhere;
 `;
