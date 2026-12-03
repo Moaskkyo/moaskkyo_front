@@ -1,6 +1,7 @@
 import styled from "@emotion/styled";
+import { useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
-import { readUserProfile } from "@/shared/lib/auth";
+import { clearAuthSession, readUserProfile } from "@/shared/lib/auth";
 
 const LIST = [
   { name: "홈", path: "/home" },
@@ -12,10 +13,18 @@ const LIST = [
 
 export default function SideBar() {
   const navigation = useNavigate();
+  const queryClient = useQueryClient();
   const { pathname } = useLocation();
 
   const activePath = pathname === "/" ? LIST[0].path : pathname;
   const { schoolName, classLabel } = readUserProfile();
+
+  const handleLogout = () => {
+    clearAuthSession();
+    navigation("/login", { replace: true });
+    // 다음에 로그인하는 계정에 이전 계정의 데이터가 보이지 않도록 캐시를 비운다.
+    queryClient.clear();
+  };
 
   return (
     <Wrapper>
@@ -40,7 +49,9 @@ export default function SideBar() {
           <Grade>{classLabel}</Grade>
         </UserInfo>
 
-        <LogoutButton>로그아웃</LogoutButton>
+        <LogoutButton type="button" onClick={handleLogout}>
+          로그아웃
+        </LogoutButton>
       </Bottom>
     </Wrapper>
   );
