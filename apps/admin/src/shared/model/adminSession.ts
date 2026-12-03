@@ -7,6 +7,8 @@ export interface AdminSession {
   refreshExpiresAt: number;
   name: string;
   schoolName: string;
+  atptCode?: string;
+  schoolCode?: string;
 }
 
 export function readAdminSession(): AdminSession | null {

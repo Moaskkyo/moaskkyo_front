@@ -36,7 +36,7 @@ export default function AdminLoginForm() {
     setIsLoading(true);
     setErrorMessage("");
     try {
-      const { accessToken, expiresInSeconds, refreshToken, refreshExpiresInSeconds, name, schoolName } =
+      const { accessToken, expiresInSeconds, refreshToken, refreshExpiresInSeconds, name, schoolName, atptCode, schoolCode } =
         await loginAdmin({ phoneNumber: digits, password });
       // 만료 등으로 로그아웃 처리 없이 돌아온 경우에도 이전 계정의 캐시가 남지 않게 한다.
       queryClient.clear();
@@ -48,6 +48,8 @@ export default function AdminLoginForm() {
         refreshExpiresAt: now + refreshExpiresInSeconds * 1000,
         name,
         schoolName,
+        atptCode,
+        schoolCode,
       });
       navigate("/admin-main", { replace: true });
     } catch (error) {

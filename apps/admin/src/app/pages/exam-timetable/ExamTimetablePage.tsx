@@ -1,158 +1,137 @@
 import styled from "@emotion/styled";
-import { useLayoutEffect, useRef, useState } from "react";
-import {
-  classNumbers, exams, getClassTimetables, grades, periods, saveTimetable,
-} from "../../../entities/exam-timetable";
-import type { ClassNumber, ExamId, Grade, Timetable } from "../../../entities/exam-timetable";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRef, useState } from "react";
+import { getMetadata, getTimetable, periods, saveTimetable } from "../../../entities/exam-timetable";
+import { SubjectSearch, type Subject } from "../../../entities/subject";
 import Card from "../../../shared/Card";
-import { FormButton, TextInput } from "../../../shared/FormControls";
+import { FormButton } from "../../../shared/FormControls";
 import PageHeading from "../../../shared/PageHeading";
+import { readAdminSession } from "../../../shared/model/adminSession";
 import { colors } from "../../../shared/styles/colors";
 
+type DraftCell = { date: string; period: number; subject: Subject | null | undefined };
+
 export default function ExamTimetablePage() {
-  const [examId, setExamId] = useState<ExamId>(exams[0].id);
-  const [grade, setGrade] = useState<Grade>("1");
-  const [classNumber, setClassNumber] = useState<ClassNumber | "all">("1");
-  const [draft, setDraft] = useState<Timetable | null>(null);
+  const [now] = useState(() => new Date());
+  const year = now.getFullYear() - Number(now.getMonth() < 2);
+  const session = readAdminSession();
+  const atpt = session?.atptCode ?? "";
+  const school = session?.schoolCode ?? "";
+  const [selectedGrade, setGrade] = useState(0);
+  const [selectedExam, setExam] = useState("");
+  const [classNumber, setClass] = useState(0);
+  const [draft, setDraft] = useState<DraftCell[] | null>(null);
   const [feedback, setFeedback] = useState("");
-  const editButton = useRef<HTMLButtonElement>(null);
-  const firstInput = useRef<HTMLInputElement>(null);
-  const restoreFocus = useRef(false);
-  const editing = draft !== null;
-  const exam = exams.find(({ id }) => id === examId) ?? exams[0];
-  const classTimetables = getClassTimetables(examId, grade, classNumber);
-  const timetable = draft ?? classTimetables[0];
-
-  useLayoutEffect(() => {
-    if (editing) firstInput.current?.focus();
-    else if (restoreFocus.current) {
-      editButton.current?.focus();
-      restoreFocus.current = false;
-    }
-  }, [editing]);
-
+  const [saving, setSaving] = useState(false);
+  const submitting = useRef(false);
+  const client = useQueryClient();
+  const metadata = useQuery({
+    queryKey: ["exam-metadata", atpt, school, year],
+    queryFn: ({ signal }) => getMetadata(atpt, school, year, signal),
+    enabled: Boolean(atpt && school),
+    refetchOnWindowFocus: !draft,
+  });
+  const grades = Object.keys(metadata.data?.classes ?? {}).map(Number);
+  const grade = grades.includes(selectedGrade) ? selectedGrade : grades[0];
+  const numbers = metadata.data?.classes[grade] ?? [];
+  const days = metadata.data?.days.filter(day => day.grades.includes(grade)) ?? [];
+  const examKey = (day: typeof days[number]) => day.semester + "-" + day.type;
+  const exams = [...new Map(days.map(day => [examKey(day), day])).values()].sort((a, b) => a.date.localeCompare(b.date));
+  const exam = exams.find(day => examKey(day) === selectedExam) ?? exams[0];
+  const scheduledDates = days.filter(day => exam && examKey(day) === examKey(exam)).map(day => day.date);
+  const filter = { schoolYear: year, grade, semester: exam?.semester, type: exam?.type };
+  const query = useQuery({
+    queryKey: ["exam-timetable", school, filter, classNumber],
+    queryFn: ({ signal }) => getTimetable(filter, classNumber || undefined, signal),
+    enabled: Boolean(exam && grade),
+    refetchOnWindowFocus: !draft,
+  });
+  const dates = [...new Set([...scheduledDates, ...(query.data ?? []).map(entry => entry.date)])].sort();
+  const targets = classNumber ? [classNumber] : numbers;
+  function subjects(date: string, period: number) {
+    return targets.map(number => {
+      const entry = query.data?.find(row => row.date === date && row.period === period && row.classNumber === number);
+      return entry?.subjectId == null ? null : { subjectId: entry.subjectId, name: entry.subjectName };
+    });
+  }
   function startEditing() {
     setFeedback("");
-    setDraft(timetable.map((row) => [...row]));
+    setDraft(dates.flatMap(date => periods.map(period => {
+      const values = subjects(date, period);
+      const shared = values.every(value => value?.subjectId === values[0]?.subjectId);
+      return { date, period, subject: shared ? values[0] : undefined };
+    })));
   }
-
-  function finishEditing() {
-    restoreFocus.current = true;
-    setDraft(null);
+  function changeSubject(cell: DraftCell, subject: Subject | null) {
+    setDraft(current => current?.map(item => item === cell ? { ...item, subject } : item) ?? null);
   }
-
-  function updateSubject(rowIndex: number, dateIndex: number, subject: string) {
-    setDraft((current) => current?.map((row, index) =>
-      index === rowIndex ? row.map((value, column) => column === dateIndex ? subject : value) : row,
-    ) ?? null);
-  }
-
-  function save() {
-    if (!draft || classNumber === "all") return;
+  async function save() {
+    if (!draft || submitting.current || draft.some(cell => cell.subject === undefined)) return;
+    submitting.current = true;
+    setSaving(true);
     try {
-      saveTimetable(examId, grade, classNumber, draft.map((row) => row.map((subject) => subject.trim())));
+      await saveTimetable(filter, targets, draft.map(({ date, period, subject }) => ({
+        date, period, subjectId: subject?.subjectId ?? null,
+      })));
+      await client.invalidateQueries({ queryKey: ["exam-timetable", school] });
+      setDraft(null);
       setFeedback("시험 시간표를 저장했습니다.");
-      finishEditing();
     } catch {
-      setFeedback("시험 시간표를 저장하지 못했습니다. 브라우저 저장 공간을 확인해 주세요.");
+      setFeedback("시험 시간표를 저장하지 못했습니다. 다시 시도해 주세요.");
+    } finally {
+      submitting.current = false;
+      setSaving(false);
     }
   }
 
-  return (
-    <>
-      <Intro title="시험 시간표" description="시험별·학년별·반별 시간표를 확인하고 관리하세요." />
-      <Panel aria-labelledby="exam-timetable-heading">
-        <h2 id="exam-timetable-heading">{editing ? "시험 시간표 수정" : "학급별 시험 시간표"}</h2>
-        <p>{editing ? "각 칸에 과목명을 직접 입력한 뒤 저장해 주세요." : "시험과 학급을 선택해 날짜·교시별 과목을 확인하세요."}</p>
-        <form onSubmit={(event) => { event.preventDefault(); save(); }}>
-          <Toolbar>
-            <Select aria-label="시험" value={examId} disabled={editing} onChange={(event) => {
-              const selectedExam = exams.find(({ id }) => id === event.currentTarget.value);
-              if (selectedExam) setExamId(selectedExam.id);
-              setFeedback("");
-            }}>
-              {exams.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-            </Select>
-            <Select aria-label="학년" value={grade} disabled={editing} onChange={(event) => {
-              const selectedGrade = grades.find((value) => value === event.currentTarget.value);
-              if (selectedGrade) setGrade(selectedGrade);
-              setFeedback("");
-            }}>
-              {grades.map((value) => <option key={value} value={value}>{value}학년</option>)}
-            </Select>
-            <Select aria-label="반" value={classNumber} disabled={editing} onChange={(event) => {
-              const value = event.currentTarget.value;
-              const selectedClass = classNumbers.find((number) => number === value);
-              setClassNumber(selectedClass ?? "all");
-              setFeedback("");
-            }}>
-              <option value="all">전체</option>
-              {classNumbers.map((value) => <option key={value} value={value}>{value}반</option>)}
-            </Select>
-            <Actions>
-              {editing ? (
-                <>
-                  <Action type="button" variant="plain" onClick={() => { setFeedback(""); finishEditing(); }}>취소</Action>
-                  <Action type="submit">저장</Action>
-                </>
-              ) : (
-                <Action type="button" ref={editButton} disabled={classNumber === "all"} onClick={startEditing}>
-                  시간표 수정
-                </Action>
-              )}
-            </Actions>
-          </Toolbar>
-          <TableScroll role="region" aria-label="날짜·교시별 시험 시간표" tabIndex={0}>
-            <Table aria-label={`${exam.name} ${grade}학년 ${classNumber === "all" ? "전체 반" : `${classNumber}반`}`}>
-              <thead>
-                <tr>
-                  <th scope="col">교시</th>
-                  {exam.dates.map((date) => <th key={date} scope="col">{date}</th>)}
-                </tr>
-              </thead>
-              <tbody>
-                {periods.map((period, rowIndex) => (
-                  <tr key={period}>
-                    <th scope="row">{period}교시</th>
-                    {exam.dates.map((date, dateIndex) => {
-                      const subject = timetable[rowIndex][dateIndex];
-                      const differsByClass = classTimetables.some((rows) => rows[rowIndex][dateIndex] !== subject);
-                      return (
-                        <td key={date}>
-                          {editing ? (
-                            <SubjectInput
-                              ref={rowIndex === 0 && dateIndex === 0 ? firstInput : undefined}
-                              aria-label={`${date} ${period}교시 과목명`}
-                              value={subject}
-                              onChange={(event) => updateSubject(rowIndex, dateIndex, event.currentTarget.value)}
-                            />
-                          ) : differsByClass ? (
-                            <ClassSubjects>
-                              {classNumbers.map((number, index) => (
-                                <li key={number}>{number}반 {classTimetables[index][rowIndex][dateIndex] || "미지정"}</li>
-                              ))}
-                            </ClassSubjects>
-                          ) : (
-                            <Subject $muted={!subject || subject === "자습"}>{subject || "미지정"}</Subject>
-                          )}
-                        </td>
-                      );
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </Table>
-          </TableScroll>
-          <Note role="status">
-            {feedback || (classNumber === "all"
-              ? "시간표를 수정하려면 반을 선택해 주세요."
-              : editing ? "저장하면 이 브라우저에서 선택한 학급의 시험 시간표에 반영됩니다."
-                : "선택한 학년·반의 시험 시간표를 확인할 수 있습니다.")}
-          </Note>
-        </form>
-      </Panel>
-    </>
-  );
+  const issue = !atpt || !school ? "학교 정보를 확인하려면 다시 로그인해 주세요."
+    : metadata.isError ? metadata.error.message
+    : metadata.isPending ? "학년·반과 시험 일정을 불러오는 중입니다."
+    : !grade ? "학급 정보가 없습니다."
+    : !exam ? "이 학년의 중간고사·기말고사 일정이 없습니다."
+    : query.isError ? "시험 시간표를 불러오지 못했습니다."
+    : query.isPending ? "시험 시간표를 불러오는 중입니다." : "";
+  return <>
+    <Intro title="시험 시간표" description="시험별·학년별·반별 시간표를 확인하고 관리하세요." />
+    <Panel aria-labelledby="exam-heading">
+      <h2 id="exam-heading">{draft ? "시험 시간표 수정" : "학급별 시험 시간표"}</h2>
+      <form onSubmit={event => { event.preventDefault(); void save(); }}>
+        <Toolbar>
+          <Select aria-label="시험" value={exam ? examKey(exam) : ""} disabled={!!draft} onChange={e => { setExam(e.target.value); setFeedback(""); }}>
+            {exams.map(day => <option key={examKey(day)} value={examKey(day)}>{year}학년도 {day.semester}학기 {day.type}</option>)}
+          </Select>
+          <Select aria-label="학년" value={grade ?? ""} disabled={!!draft} onChange={e => { setGrade(Number(e.target.value)); setClass(0); setFeedback(""); }}>
+            {grades.map(value => <option key={value} value={value}>{value}학년</option>)}
+          </Select>
+          <Select aria-label="반" value={classNumber} disabled={!!draft} onChange={e => { setClass(Number(e.target.value)); setFeedback(""); }}>
+            <option value={0}>전체</option>
+            {numbers.map(value => <option key={value} value={value}>{value}반</option>)}
+          </Select>
+          <Actions>{draft ? <>
+            <Action type="button" variant="plain" disabled={saving} onClick={() => { setDraft(null); setFeedback(""); }}>취소</Action>
+            <Action type="submit" disabled={saving || draft.some(cell => cell.subject === undefined)}>{saving ? "저장 중" : "저장"}</Action>
+          </> : <Action type="button" disabled={!!issue} onClick={startEditing}>시간표 수정</Action>}</Actions>
+        </Toolbar>
+        {!issue && <TableScroll role="region" aria-label="날짜·교시별 시험 시간표" tabIndex={0}>
+          <Table><thead><tr><th scope="col">교시</th>{dates.map(date => <th scope="col" key={date}>{date}</th>)}</tr></thead>
+            <tbody>{periods.map(period => <tr key={period}><th scope="row">{period}교시</th>{dates.map(date => {
+              const values = subjects(date, period);
+              const cell = draft?.find(item => item.date === date && item.period === period);
+              const id = "subject-" + date + "-" + period;
+              return <td key={date}>{cell ? <fieldset disabled={saving}>
+                <label htmlFor={id}>{cell.subject === undefined ? "반별 과목 다름" : cell.subject === null ? "자습" : "과목"}</label>
+                <SubjectSearch id={id} value={cell.subject ?? null} onChange={subject => changeSubject(cell, subject)} />
+                {cell.subject === undefined && <button type="button" onClick={() => changeSubject(cell, null)}>자습으로 통일</button>}
+              </fieldset> : values.every(value => value?.subjectId === values[0]?.subjectId)
+                ? <Subject $muted={!values[0]}>{values[0]?.name ?? "자습"}</Subject>
+                : <ClassSubjects>{targets.map((number, i) => <li key={number}>{number}반 {values[i]?.name ?? "자습"}</li>)}</ClassSubjects>}</td>;
+            })}</tr>)}</tbody>
+          </Table>
+        </TableScroll>}
+        <Note role="status">{issue || feedback || (draft && !classNumber ? "저장하면 이 학년의 모든 반에 같은 시간표가 적용됩니다. 반별로 다른 칸은 과목 또는 자습을 선택해 주세요." : "")}</Note>
+      </form>
+    </Panel>
+  </>;
 }
 
 const Intro = styled(PageHeading)`
@@ -222,6 +201,7 @@ const Table = styled.table`
   tbody th { background: #F7F9FC; }
   tbody td, tbody th { height: clamp(72px, 7vw, 100px); }
   td { overflow-wrap: anywhere; }
+  fieldset { min-width: 0; padding: 0; border: 0; }
 `;
 
 const Subject = styled.span<{ $muted: boolean }>`
@@ -235,11 +215,6 @@ const ClassSubjects = styled.ul`
   list-style: none;
   font-size: 14px;
   line-height: 1.5;
-`;
-
-const SubjectInput = styled(TextInput)`
-  height: 50px;
-  border-radius: 0;
 `;
 
 const Note = styled.p`
