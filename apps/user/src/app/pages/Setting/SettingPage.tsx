@@ -6,16 +6,27 @@ import {
   MainImageCard,
   RESULT_MESSAGE,
   ResultPopup,
+  useBirthdaySetting,
+  useUpdateBirthdaySetting,
 } from "@/features/setting";
 import { colors } from "@/shared/styles/colors";
 
 export default function SettingPage() {
-  const [birthdayPublic, setBirthdayPublic] = useState(true);
   const [popupMessage, setPopupMessage] = useState<string | null>(null);
+  const { data: birthdaySetting } = useBirthdaySetting();
+  const { mutate: updateBirthday, isPending: isUpdatingBirthday } =
+    useUpdateBirthdaySetting();
 
   const handleToggleBirthday = () => {
-    setBirthdayPublic((prev) => !prev);
-    setPopupMessage(RESULT_MESSAGE.changed);
+    if (!birthdaySetting) return;
+
+    updateBirthday(
+      { birthdayPublic: !birthdaySetting.birthdayPublic },
+      {
+        onSuccess: () => setPopupMessage(RESULT_MESSAGE.changed),
+        onError: () => setPopupMessage(RESULT_MESSAGE.retry),
+      },
+    );
   };
 
   return (
@@ -23,7 +34,11 @@ export default function SettingPage() {
       <Title>설정</Title>
       <Cards>
         <MainImageCard />
-        <BirthdayPublicCard checked={birthdayPublic} onToggle={handleToggleBirthday} />
+        <BirthdayPublicCard
+          checked={birthdaySetting?.birthdayPublic ?? false}
+          disabled={!birthdaySetting || isUpdatingBirthday}
+          onToggle={handleToggleBirthday}
+        />
         <FeedbackEmailCard />
       </Cards>
       {popupMessage && (

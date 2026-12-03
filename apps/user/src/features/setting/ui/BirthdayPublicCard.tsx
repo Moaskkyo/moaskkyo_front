@@ -5,10 +5,11 @@ import { colors } from "@/shared/styles/colors";
 
 interface BirthdayPublicCardProps {
   checked: boolean;
+  disabled?: boolean;
   onToggle: () => void;
 }
 
-export default function BirthdayPublicCard({ checked, onToggle }: BirthdayPublicCardProps) {
+export default function BirthdayPublicCard({ checked, disabled = false, onToggle }: BirthdayPublicCardProps) {
   return (
     <Card>
       <CardTitle>생일 공개</CardTitle>
@@ -17,7 +18,7 @@ export default function BirthdayPublicCard({ checked, onToggle }: BirthdayPublic
           <Label>내 생일 공개하기</Label>
           <CardDescription>켜 두면 다른 학생들의 캘린더에 내 생일이 보여요.</CardDescription>
         </Texts>
-        <Toggle checked={checked} onClick={onToggle} />
+        <Toggle checked={checked} disabled={disabled} onClick={onToggle} />
       </Row>
     </Card>
   );
