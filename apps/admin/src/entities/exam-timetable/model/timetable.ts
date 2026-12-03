@@ -2,6 +2,11 @@ import axios from "axios";
 import { adminApi } from "../../../shared/api/instance";
 
 export const periods = [1, 2, 3, 4];
+
+// 서버는 시험 종류를 MIDTERM · FINAL로 받는다. 나이스 일정 이름에서 바꿔 쓴다.
+export type ExamType = "MIDTERM" | "FINAL";
+const examTypeByName: Record<string, ExamType> = { 중간고사: "MIDTERM", 기말고사: "FINAL" };
+export const examTypeLabel: Record<ExamType, string> = { MIDTERM: "중간고사", FINAL: "기말고사" };
 const endpoint = "/api/admin/exam-timetables";
 
 export interface ExamFilter {
@@ -29,9 +34,14 @@ export function saveTimetable(filter: ExamFilter, classNumbers: number[], slots:
   return adminApi.put(endpoint, { ...filter, classNumbers, slots });
 }
 
+// classNumber를 비우면 그 학년의 모든 반 시간표를 지운다.
+export function deleteTimetable(filter: ExamFilter, classNumber: number | undefined) {
+  return adminApi.delete<void>(endpoint, { params: { ...filter, classNumber } });
+}
+
 export interface ExamDay {
   date: string;
-  type: string;
+  type: ExamType;
   semester: number;
   grades: number[];
 }
@@ -44,7 +54,7 @@ type NeisRow = Record<string, string>;
 type NeisPage = { head?: { list_total_count?: number }[]; row?: NeisRow[] };
 
 export async function getMetadata(atpt: string, school: string, year: number, signal: AbortSignal): Promise<Metadata> {
-  const key = `moaskkyo.exam-metadata.v1.${atpt}.${school}.${year}`;
+  const key = `moaskkyo.exam-metadata.v2.${atpt}.${school}.${year}`;
   try {
     const cached = JSON.parse(localStorage.getItem(key) ?? "null");
     if (cached?.expires > Date.now() && Array.isArray(cached.data?.days) && cached.data.classes) return cached.data;
@@ -84,7 +94,7 @@ export async function getMetadata(atpt: string, school: string, year: number, si
   const days: ExamDay[] = [];
   for (const row of schedules) {
     const name = row.EVENT_NM.replace(/\s/g, "");
-    const type = name.match(/중간고사|기말고사/)?.[0];
+    const type = examTypeByName[name.match(/중간고사|기말고사/)?.[0] ?? ""];
     if (!type) continue;
     const date = row.AA_YMD.replace(/^(\d{4})(\d{2})(\d{2})$/, "$1-$2-$3");
     const month = Number(date.slice(5, 7));

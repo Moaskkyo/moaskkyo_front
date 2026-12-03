@@ -1,7 +1,7 @@
 import styled from "@emotion/styled";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
-import { getMetadata, getTimetable, periods, saveTimetable } from "../../../entities/exam-timetable";
+import { deleteTimetable, examTypeLabel, getMetadata, getTimetable, periods, saveTimetable } from "../../../entities/exam-timetable";
 import { SubjectSearch, type Subject } from "../../../entities/subject";
 import Card from "../../../shared/Card";
 import { FormButton } from "../../../shared/FormControls";
@@ -84,6 +84,23 @@ export default function ExamTimetablePage() {
     }
   }
 
+  async function remove() {
+    const target = classNumber ? `${grade}학년 ${classNumber}반` : `${grade}학년 전체 반`;
+    if (submitting.current || !window.confirm(`${target}의 시험 시간표를 삭제할까요?`)) return;
+    submitting.current = true;
+    setSaving(true);
+    try {
+      await deleteTimetable(filter, classNumber || undefined);
+      await client.invalidateQueries({ queryKey: ["exam-timetable", school] });
+      setFeedback("시험 시간표를 삭제했습니다.");
+    } catch {
+      setFeedback("시험 시간표를 삭제하지 못했습니다. 다시 시도해 주세요.");
+    } finally {
+      submitting.current = false;
+      setSaving(false);
+    }
+  }
+
   const issue = !atpt || !school ? "학교 정보를 확인하려면 다시 로그인해 주세요."
     : metadata.isError ? metadata.error.message
     : metadata.isPending ? "학년·반과 시험 일정을 불러오는 중입니다."
@@ -98,7 +115,7 @@ export default function ExamTimetablePage() {
       <form onSubmit={event => { event.preventDefault(); void save(); }}>
         <Toolbar>
           <Select aria-label="시험" value={exam ? examKey(exam) : ""} disabled={!!draft} onChange={e => { setExam(e.target.value); setFeedback(""); }}>
-            {exams.map(day => <option key={examKey(day)} value={examKey(day)}>{year}학년도 {day.semester}학기 {day.type}</option>)}
+            {exams.map(day => <option key={examKey(day)} value={examKey(day)}>{year}학년도 {day.semester}학기 {examTypeLabel[day.type]}</option>)}
           </Select>
           <Select aria-label="학년" value={grade ?? ""} disabled={!!draft} onChange={e => { setGrade(Number(e.target.value)); setClass(0); setFeedback(""); }}>
             {grades.map(value => <option key={value} value={value}>{value}학년</option>)}
@@ -107,10 +124,14 @@ export default function ExamTimetablePage() {
             <option value={0}>전체</option>
             {numbers.map(value => <option key={value} value={value}>{value}반</option>)}
           </Select>
+          {/* key가 없으면 '시간표 수정' 버튼이 '저장' 버튼으로 재사용돼 클릭 한 번에 저장까지 실행된다. */}
           <Actions>{draft ? <>
-            <Action type="button" variant="plain" disabled={saving} onClick={() => { setDraft(null); setFeedback(""); }}>취소</Action>
-            <Action type="submit" disabled={saving || draft.some(cell => cell.subject === undefined)}>{saving ? "저장 중" : "저장"}</Action>
-          </> : <Action type="button" disabled={!!issue} onClick={startEditing}>시간표 수정</Action>}</Actions>
+            <Action key="cancel" type="button" variant="plain" disabled={saving} onClick={() => { setDraft(null); setFeedback(""); }}>취소</Action>
+            <Action key="save" type="submit" disabled={saving || draft.some(cell => cell.subject === undefined)}>{saving ? "저장 중" : "저장"}</Action>
+          </> : <>
+            {!!query.data?.length && <Action key="delete" type="button" variant="plain" disabled={!!issue || saving} onClick={() => void remove()}>삭제</Action>}
+            <Action key="edit" type="button" disabled={!!issue || saving} onClick={startEditing}>시간표 수정</Action>
+          </>}</Actions>
         </Toolbar>
         {!issue && <TableScroll role="region" aria-label="날짜·교시별 시험 시간표" tabIndex={0}>
           <Table><thead><tr><th scope="col">교시</th>{dates.map(date => <th scope="col" key={date}>{date}</th>)}</tr></thead>
@@ -174,12 +195,13 @@ const Select = styled.select`
 const Actions = styled.div`
   display: flex;
   gap: 12px;
-  > button { flex: 1; }
+  > button { flex: auto; }
 `;
 
 const Action = styled(FormButton)`
   height: 46px;
   padding-inline: 10px;
+  white-space: nowrap;
   &:focus-visible { outline: 2px solid ${colors.primary}; outline-offset: 2px; }
 `;
 
