@@ -1,6 +1,7 @@
 import styled from "@emotion/styled";
 import { useState } from "react";
 import { ClassTimetable } from "@/features/class-timetable";
+import { ExamTimetable } from "@/features/exam-timetable";
 import SegmentTabs, { type SegmentTabOption } from "@/shared/SegmentTabs";
 
 type TimetableTab = "class" | "exam";
@@ -19,6 +20,7 @@ export default function TimeTablePage() {
         <SegmentTabs options={TIMETABLE_TABS} selected={tab} onChange={setTab} />
       </div>
       {tab === "class" && <ClassTimetable />}
+      {tab === "exam" && <ExamTimetable />}
     </Wrapper>
   );
 }
