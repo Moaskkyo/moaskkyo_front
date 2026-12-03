@@ -8,6 +8,7 @@ import PageHeading from "../../../shared/PageHeading";
 import { FormButton } from "../../../shared/FormControls";
 import { clearAdminSession, readAdminSession } from "../../../shared/model/adminSession";
 import { colors } from "../../../shared/styles/colors";
+import { useStatusToast } from "../../../shared/useStatusToast";
 import PasswordDialog from "./PasswordDialog";
 
 const schoolCode = "ABCD12";
@@ -16,6 +17,7 @@ export default function MyPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const adminName = readAdminSession()?.name;
+  const { toast, setStatusMessage } = useStatusToast();
   const [passwordDialogOpen, setPasswordDialogOpen] = useState(false);
   const [copyStatus, setCopyStatus] = useState("");
   const copyMenu = useRef<HTMLDivElement>(null);
@@ -98,7 +100,10 @@ export default function MyPage() {
       </Footer>
 
       <CopyStatus role="status">{copyStatus}</CopyStatus>
-      {passwordDialogOpen && <PasswordDialog onClose={() => setPasswordDialogOpen(false)} />}
+      {toast}
+      {passwordDialogOpen && (
+        <PasswordDialog onClose={() => setPasswordDialogOpen(false)} onChanged={setStatusMessage} />
+      )}
     </Page>
   );
 }
