@@ -1,8 +1,9 @@
 import styled from "@emotion/styled";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import type { MouseEvent } from "react";
 import { useNavigate } from "react-router-dom";
+import { adminSchoolQueryKey, getAdminSchool } from "../../../entities/school";
 import Card from "../../../shared/Card";
 import PageHeading from "../../../shared/PageHeading";
 import { FormButton } from "../../../shared/FormControls";
@@ -11,12 +12,12 @@ import { colors } from "../../../shared/styles/colors";
 import { useStatusToast } from "../../../shared/useStatusToast";
 import PasswordDialog from "./PasswordDialog";
 
-const schoolCode = "ABCD12";
-
 export default function MyPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const adminName = readAdminSession()?.name;
+  const school = useQuery({ queryKey: adminSchoolQueryKey, queryFn: ({ signal }) => getAdminSchool(signal) });
+  const schoolCode = school.data?.inviteCode;
   const { toast, setStatusMessage } = useStatusToast();
   const [passwordDialogOpen, setPasswordDialogOpen] = useState(false);
   const [copyStatus, setCopyStatus] = useState("");
@@ -45,6 +46,7 @@ export default function MyPage() {
   async function copySchoolCode() {
     copyMenu.current?.hidePopover();
     codeTrigger.current?.focus();
+    if (!schoolCode) return;
     try {
       await navigator.clipboard.writeText(schoolCode);
       setCopyStatus("복사 되었습니다");
@@ -81,10 +83,12 @@ export default function MyPage() {
         <h2 id="school-code-title">학교 코드</h2>
         <Description>소속 학교의 코드를 확인하세요.</Description>
         <div>
-          <CodeButton ref={codeTrigger} type="button" popoverTarget="my-page-copy"
+          {schoolCode ? <CodeButton ref={codeTrigger} type="button" popoverTarget="my-page-copy"
             aria-label={`학교 코드 ${schoolCode}, 복사 메뉴`} onClick={positionCopyMenu}>
             <strong>{schoolCode}</strong>
-          </CodeButton>
+          </CodeButton> : <Description role="status">
+            {school.isError ? "학교 코드를 불러오지 못했어요. 잠시 후 다시 시도해 주세요." : "학교 코드를 불러오는 중입니다."}
+          </Description>}
           <CopyMenu ref={copyMenu} id="my-page-copy" popover="auto">
             <PopoverButton type="button" onClick={copySchoolCode}>복사하기</PopoverButton>
           </CopyMenu>
