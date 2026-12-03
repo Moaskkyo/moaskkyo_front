@@ -33,7 +33,7 @@ export default function SettingPage() {
     <Page>
       <Title>설정</Title>
       <Cards>
-        <MainImageCard />
+        <MainImageCard onChanged={() => setPopupMessage(RESULT_MESSAGE.changed)} />
         <BirthdayPublicCard
           checked={birthdaySetting?.birthdayPublic ?? false}
           disabled={!birthdaySetting || isUpdatingBirthday}

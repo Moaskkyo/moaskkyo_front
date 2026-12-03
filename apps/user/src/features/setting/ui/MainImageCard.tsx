@@ -1,32 +1,38 @@
 import styled from "@emotion/styled";
-import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { useRef, useState, type ChangeEvent } from "react";
+import { useMainImage } from "@/features/setting/api/useMainImage";
 import {
+  getUpdateMainImageError,
+  useUpdateMainImage,
+} from "@/features/setting/api/useUpdateMainImage";
+import {
+  MAIN_IMAGE_ACCEPT,
   MAIN_IMAGE_MAX_BYTES,
-  MAIN_IMAGE_TYPE,
-  NOT_PNG_ERROR,
+  MAIN_IMAGE_TYPES,
+  NOT_SUPPORTED_ERROR,
   TOO_LARGE_ERROR,
+  toMainImageSrc,
   type MainImageError,
 } from "@/features/setting/model/mainImage";
 import { Card, CardDescription, CardTitle } from "@/features/setting/ui/SettingCard";
 import { colors } from "@/shared/styles/colors";
 
-export default function MainImageCard() {
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [error, setError] = useState<MainImageError | null>(null);
+interface MainImageCardProps {
+  onChanged?: () => void;
+}
 
-  useEffect(() => {
-    return () => {
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
-    };
-  }, [previewUrl]);
+export default function MainImageCard({ onChanged }: MainImageCardProps) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [error, setError] = useState<MainImageError | null>(null);
+  const { data: mainImage } = useMainImage();
+  const { mutate: updateMainImage, isPending } = useUpdateMainImage();
 
   const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
-    if (file.type !== MAIN_IMAGE_TYPE) {
-      setError(NOT_PNG_ERROR);
+    if (!MAIN_IMAGE_TYPES.includes(file.type)) {
+      setError(NOT_SUPPORTED_ERROR);
       return;
     }
     if (file.size > MAIN_IMAGE_MAX_BYTES) {
@@ -34,15 +40,18 @@ export default function MainImageCard() {
       return;
     }
     setError(null);
-    setPreviewUrl(URL.createObjectURL(file));
+    updateMainImage(file, {
+      onSuccess: () => onChanged?.(),
+      onError: (uploadError) => setError(getUpdateMainImageError(uploadError)),
+    });
   };
 
   return (
     <Card>
       <Row>
         <Preview>
-          {previewUrl ? (
-            <PreviewImage src={previewUrl} alt="메인 이미지 미리보기" />
+          {mainImage && !mainImage.isDefault ? (
+            <PreviewImage src={toMainImageSrc(mainImage.imageUrl)} alt="현재 메인 이미지" />
           ) : (
             <>
               <PreviewLogo>모앗꾜</PreviewLogo>
@@ -52,9 +61,13 @@ export default function MainImageCard() {
         </Preview>
         <Info>
           <CardTitle>메인 이미지</CardTitle>
-          <Description>PNG 파일만 올릴 수 있어요</Description>
-          <ChangeButton type="button" onClick={() => inputRef.current?.click()}>
-            이미지 변경
+          <Description>PNG, JPG, GIF, WEBP 파일을 올릴 수 있어요</Description>
+          <ChangeButton
+            type="button"
+            disabled={isPending}
+            onClick={() => inputRef.current?.click()}
+          >
+            {isPending ? "올리는 중..." : "이미지 변경"}
           </ChangeButton>
           {error && (
             <ErrorBox role="alert">
@@ -67,7 +80,7 @@ export default function MainImageCard() {
       <HiddenInput
         ref={inputRef}
         type="file"
-        accept={MAIN_IMAGE_TYPE}
+        accept={MAIN_IMAGE_ACCEPT}
         onChange={handleFileChange}
       />
     </Card>
@@ -140,6 +153,11 @@ const ChangeButton = styled.button`
 
   &:hover {
     background-color: ${colors.primaryStrong};
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
   }
 `;
 
