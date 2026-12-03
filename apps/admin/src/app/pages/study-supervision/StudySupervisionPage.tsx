@@ -1,34 +1,30 @@
 import { useState } from "react";
 import styled from "@emotion/styled";
-import { type Floor, type Teacher, mockTeachers } from "../../../entities/teacher";
+import { useQuery } from "@tanstack/react-query";
+import { getSupervisors, supervisorQueryKey } from "../../../entities/supervisor";
+import { type Floor } from "../../../entities/teacher";
 import Card from "../../../shared/Card";
 import PageHeading from "../../../shared/PageHeading";
+import { dateKey } from "../../../shared/lib/calendar";
 import { colors } from "../../../shared/styles/colors";
 import { AssignmentDatePicker } from "./AssignmentPicker";
 import AssignmentDialog from "./AssignmentDialog";
 
-type FloorAssignments = Partial<Record<Floor, string>>;
 const floors: Floor[] = ["2", "3", "4"];
-const previewDate = "2026-10-27";
 
 export default function StudySupervisionPage() {
-  const [date, setDate] = useState(previewDate);
-  const [assignments, setAssignments] = useState<Partial<Record<string, FloorAssignments>>>({
-    [previewDate]: { "2": "1", "3": "2" },
-  });
+  const [date, setDate] = useState(() => dateKey(new Date()));
   const [editingFloor, setEditingFloor] = useState<Floor | null>(null);
+  const [message, setMessage] = useState("");
+  const supervisors = useQuery({
+    queryKey: [...supervisorQueryKey, date],
+    queryFn: ({ signal }) => getSupervisors(date, signal),
+    retry: false,
+  });
   const rows = floors.map((floor) => ({
     floor,
-    teacher: mockTeachers.find((teacher) => teacher.id === assignments[date]?.[floor]),
+    teacherName: supervisors.data?.find((supervisor) => String(supervisor.floor) === floor)?.teacherName ?? null,
   }));
-
-  function save(targetDate: string, floor: Floor, teacher: Teacher) {
-    setAssignments((current) => ({
-      ...current,
-      [targetDate]: { ...current[targetDate], [floor]: teacher.id },
-    }));
-    setDate(targetDate);
-  }
 
   return (
     <Page>
@@ -37,8 +33,9 @@ export default function StudySupervisionPage() {
         <h2 id="assignment-title">층별 감독 배정</h2>
         <p>날짜를 선택하면 해당 날짜의 감독 선생님을 확인할 수 있어요.</p>
         <Toolbar>
-          <DateControl><AssignmentDatePicker value={date} onChange={setDate} /></DateControl>
-          <span role="status">배정 완료 {rows.filter(({ teacher }) => teacher).length} / {floors.length}층</span>
+          <DateControl><AssignmentDatePicker value={date} onChange={(next) => { setDate(next); setMessage(""); }} /></DateControl>
+          <span role="status">{supervisors.isError ? "감독 선생님을 불러오지 못했어요."
+            : `배정 완료 ${rows.filter(({ teacherName }) => teacherName).length} / ${floors.length}층`}</span>
         </Toolbar>
         <Table>
           <colgroup><col width="20%" /><col width="45%" /><col width="23%" /><col /></colgroup>
@@ -46,22 +43,22 @@ export default function StudySupervisionPage() {
             <th scope="col">층</th><th scope="col">감독 선생님</th><th scope="col">배정 상태</th><th scope="col">관리</th>
           </tr></thead>
           <tbody>
-            {rows.map(({ floor, teacher }) => (
+            {rows.map(({ floor, teacherName }) => (
               <tr key={floor}>
                 <th scope="row">{floor}층</th>
-                <td>{teacher ? `${teacher.name} 선생님` : <Muted>미배정</Muted>}</td>
-                <td><Status $assigned={!!teacher}>{teacher ? "배정 완료" : "배정 필요"}</Status></td>
-                <td><Action type="button" aria-label={`${floor}층 감독 선생님 ${teacher ? "수정" : "배정"}`}
-                  onClick={() => setEditingFloor(floor)}>{teacher ? "수정" : "배정"}</Action></td>
+                <td>{teacherName ? `${teacherName} 선생님` : <Muted>미배정</Muted>}</td>
+                <td><Status $assigned={!!teacherName}>{teacherName ? "배정 완료" : "배정 필요"}</Status></td>
+                <td><Action type="button" disabled={!supervisors.isSuccess} aria-label={`${floor}층 감독 선생님 ${teacherName ? "수정" : "배정"}`}
+                  onClick={() => { setMessage(""); setEditingFloor(floor); }}>{teacherName ? "수정" : "배정"}</Action></td>
               </tr>
             ))}
           </tbody>
         </Table>
-        <Note>배정된 선생님은 해당 날짜의 학생 화면에 표시됩니다.</Note>
+        <Note role="status">{message || "배정된 선생님은 해당 날짜의 학생 화면에 표시됩니다."}</Note>
       </Panel>
       {editingFloor && <AssignmentDialog initialDate={date} initialFloor={editingFloor} floors={floors}
-        getTeacher={(day, floor) => mockTeachers.find((teacher) => teacher.id === assignments[day]?.[floor])}
-        onSave={save} onClose={() => setEditingFloor(null)} />}
+        onSaved={(savedDate, savedMessage) => { setDate(savedDate); setMessage(savedMessage); }}
+        onClose={() => setEditingFloor(null)} />}
     </Page>
   );
 }
