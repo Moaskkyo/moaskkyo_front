@@ -1,6 +1,8 @@
 import styled from "@emotion/styled";
+import { isAxiosError } from "axios";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
+import { adminApi } from "../../../shared/api/instance";
 import { FormButton, TextInput } from "../../../shared/FormControls";
 import { colors } from "../../../shared/styles/colors";
 
@@ -13,11 +15,17 @@ const fields = [
 type Field = (typeof fields)[number]["name"];
 type Errors = Partial<Record<Field, string>>;
 
-export default function PasswordDialog({ onClose }: { onClose: () => void }) {
+type PasswordDialogProps = {
+  onClose: () => void;
+  onChanged: (message: string) => void;
+};
+
+export default function PasswordDialog({ onClose, onChanged }: PasswordDialogProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [visible, setVisible] = useState<Partial<Record<Field, boolean>>>({});
   const [errors, setErrors] = useState<Errors>({});
   const [status, setStatus] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     const element = dialog.current;
@@ -25,29 +33,56 @@ export default function PasswordDialog({ onClose }: { onClose: () => void }) {
     return () => element?.close();
   }, []);
 
-  function validate(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submitting) return;
+
     const form = event.currentTarget;
     const data = new FormData(form);
-    const current = String(data.get("current") ?? "");
-    const next = String(data.get("next") ?? "");
+    const currentPassword = String(data.get("current") ?? "");
+    const newPassword = String(data.get("next") ?? "");
     const confirmation = String(data.get("confirmation") ?? "");
     const nextErrors: Errors = {};
 
-    if (!current) nextErrors.current = "현재 비밀번호를 입력해 주세요.";
-    if (next.length < 8) nextErrors.next = "최소 8자 이상 입력해 주세요.";
-    if (!confirmation || confirmation !== next) {
+    if (!currentPassword) nextErrors.current = "현재 비밀번호를 입력해 주세요.";
+    if (newPassword.length < 8 || !newPassword.trim()) {
+      nextErrors.next = "최소 8자 이상 입력해 주세요.";
+    } else if (new TextEncoder().encode(newPassword).length > 72) {
+      nextErrors.next = "새 비밀번호는 72바이트 이하로 입력해 주세요.";
+    }
+    if (!confirmation || confirmation !== newPassword) {
       nextErrors.confirmation = "새 비밀번호와 확인이 일치하지 않습니다.";
     }
 
+    setStatus("");
     setErrors(nextErrors);
     const invalidField = fields.find(({ name }) => nextErrors[name]);
     if (invalidField) {
-      setStatus("");
       const input = form.elements.namedItem(invalidField.name);
       if (input instanceof HTMLInputElement) input.focus();
-    } else {
-      setStatus("현재 비밀번호 변경을 사용할 수 없습니다.");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const { data: response } = await adminApi.patch<{ message: string }>(
+        "/api/admin/password",
+        { currentPassword, newPassword },
+        { timeout: 10000 },
+      );
+      close();
+      onChanged(response.message);
+    } catch (error) {
+      const failure = isAxiosError<{ code?: string; message?: string }>(error) ? error.response?.data : undefined;
+      if (failure?.code === "INVALID_CURRENT_PASSWORD") {
+        setErrors({ current: failure.message || "현재 비밀번호가 일치하지 않습니다." });
+        const input = form.elements.namedItem("current");
+        if (input instanceof HTMLInputElement) input.focus();
+      } else {
+        setStatus(failure?.message || "비밀번호를 변경하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+      }
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -58,8 +93,8 @@ export default function PasswordDialog({ onClose }: { onClose: () => void }) {
 
   return (
     <Dialog ref={dialog} aria-labelledby="password-dialog-title" aria-describedby="password-dialog-description"
-      onCancel={(event) => { event.preventDefault(); close(); }}>
-      <Form onSubmit={validate} noValidate>
+      onCancel={(event) => { event.preventDefault(); if (!submitting) close(); }}>
+      <Form onSubmit={submit} noValidate>
         <header>
           <h2 id="password-dialog-title">비밀번호 재설정</h2>
           <p id="password-dialog-description">현재 비밀번호를 확인하고 새 비밀번호를 설정해 주세요.</p>
@@ -74,7 +109,7 @@ export default function PasswordDialog({ onClose }: { onClose: () => void }) {
                 <label htmlFor={inputId}>{label}</label>
                 <InputRow>
                   <TextInput id={inputId} name={name} type={visible[name] ? "text" : "password"}
-                    autoComplete={autoComplete} placeholder={placeholder} required
+                    autoComplete={autoComplete} placeholder={placeholder} required readOnly={submitting}
                     minLength={name === "next" ? 8 : undefined}
                     aria-invalid={error ? true : undefined}
                     aria-describedby={error || name === "next" ? messageId : undefined}
@@ -87,6 +122,7 @@ export default function PasswordDialog({ onClose }: { onClose: () => void }) {
                       setStatus("");
                     }} />
                   <VisibilityButton type="button" aria-label={`${label} ${visible[name] ? "숨기기" : "보기"}`}
+                    disabled={submitting}
                     onClick={() => setVisible((previous) => ({ ...previous, [name]: !previous[name] }))}>
                     {visible[name] ? "숨기기" : "보기"}
                   </VisibilityButton>
@@ -99,10 +135,10 @@ export default function PasswordDialog({ onClose }: { onClose: () => void }) {
           })}
         </Fields>
         <Actions>
-          <Message role="status">{status}</Message>
+          <Message role="alert" $error>{status}</Message>
           <div>
-            <FormButton type="button" variant="plain" onClick={close}>취소</FormButton>
-            <FormButton type="submit">비밀번호 변경</FormButton>
+            <FormButton type="button" variant="plain" onClick={close} disabled={submitting}>취소</FormButton>
+            <FormButton type="submit" disabled={submitting}>{submitting ? "변경 중…" : "비밀번호 변경"}</FormButton>
           </div>
         </Actions>
       </Form>
