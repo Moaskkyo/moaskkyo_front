@@ -1,13 +1,23 @@
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { savePlace, type Place } from "../../../entities/place";
 import styled from "@emotion/styled";
 import { FormButton, TextInput } from "../../../shared/FormControls";
 import { colors } from "../../../shared/styles/colors";
 
 interface LocationFormModalProps {
+  place?: Place;
+  onSaved: () => void;
   onClose: () => void;
 }
 
-export default function LocationFormModal({ onClose }: LocationFormModalProps) {
+export default function LocationFormModal({ place, onSaved, onClose }: LocationFormModalProps) {
+  const [name, setName] = useState(place?.name ?? "");
+  const [floor, setFloor] = useState(place?.floor.toString() ?? "");
+  const save = useMutation({
+    mutationFn: () => savePlace({ name: name.trim(), floor: Number(floor) }, place?.placeId),
+    onSuccess: onSaved,
+  });
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const nameId = useId();
@@ -19,22 +29,31 @@ export default function LocationFormModal({ onClose }: LocationFormModalProps) {
   }, []);
 
   return (
-    <Dialog ref={dialog} aria-labelledby={titleId} onClose={onClose}>
-      <h2 id={titleId}>장소 추가</h2>
+    <Dialog ref={dialog} aria-labelledby={titleId} onClose={onClose}
+      onCancel={(event) => { if (save.isPending) event.preventDefault(); }}>
+      <h2 id={titleId}>{place ? "장소 수정" : "장소 추가"}</h2>
+      <form onSubmit={(event) => {
+        event.preventDefault();
+        if (!save.isPending && name.trim()) save.mutate();
+      }}>
       <Fields>
         <Field>
           <label htmlFor={nameId}>장소명</label>
-          <TextInput id={nameId} type="text" placeholder="예: 제1교무실" />
+          <TextInput id={nameId} required maxLength={255} value={name} disabled={save.isPending}
+            onChange={(event) => setName(event.target.value)} placeholder="예: 제1교무실" />
         </Field>
         <Field>
           <label htmlFor={floorId}>층</label>
-          <TextInput id={floorId} type="text" placeholder="예: 2층" />
+          <TextInput id={floorId} type="number" required min={1} max={9} step={1} value={floor}
+            disabled={save.isPending} onChange={(event) => setFloor(event.target.value)} placeholder="예: 2" />
         </Field>
       </Fields>
+      {save.isError && <p role="alert">장소를 저장하지 못했어요. 다시 시도해 주세요.</p>}
       <Actions>
-        <FormButton type="button" variant="plain" onClick={() => dialog.current?.close()}>취소</FormButton>
-        <FormButton type="button" disabled>추가</FormButton>
+        <FormButton type="button" variant="plain" disabled={save.isPending} onClick={onClose}>취소</FormButton>
+        <FormButton type="submit" disabled={save.isPending || !name.trim() || !floor}>{place ? "수정" : "등록"}</FormButton>
       </Actions>
+      </form>
     </Dialog>
   );
 }
