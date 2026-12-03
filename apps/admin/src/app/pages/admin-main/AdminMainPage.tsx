@@ -1,43 +1,140 @@
 import styled from "@emotion/styled";
+import { useQueries, useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { assessmentQueryKey, defaultClassesByGrade, getAssessments } from "../../../entities/assessment";
+import { examTypeLabel, getTimetable } from "../../../entities/exam-timetable";
+import { getHomeTime, homeTimeQueryKey } from "../../../entities/home-time";
+import { academicScheduleQueryKey, getAcademicSchedules } from "../../../entities/schedule";
+import { getSupervisors, supervisorQueryKey } from "../../../entities/supervisor";
+import { useTeachers } from "../../../entities/teacher";
 import PageHeading from "../../../shared/PageHeading";
 import Card from "../../../shared/Card";
 import ActionLink from "../../../shared/ActionLink";
 import SummaryCard from "../../../shared/SummaryCard";
+import { readAdminSession } from "../../../shared/model/adminSession";
 import { colors } from "../../../shared/styles/colors";
+import { dashboardDates, examCountdown, nextExam, scheduleDateLabel, todayAtSchool, upcomingSchedules } from "./dashboardSchedule";
 
-// 디자인 확인용 표시 데이터. API 명세가 제공되면 서버 데이터로 교체합니다.
-const summaries = [
-  { title: "학사일정", value: "이번 주 일정 04건", description: "학사일정 관리", to: "/calendar" },
-  { title: "수행평가", value: "마감 예정 03건", description: "수행평가 관리", to: "/assessments" },
-  { title: "시험 시간표", value: "중간고사 D-07", description: "11월 2일 시작 · 등록 완료" },
-  { title: "선생님 정보", value: "등록 선생님 32명", description: "선생님 정보 관리", to: "/teachers" },
-];
-const schedules = [
-  { date: "10. 27 화", title: "국어 · 독서 감상문 제출", category: "수행평가" },
-  { date: "10. 28 수", title: "진로 특강", category: "학사일정" },
-  { date: "11. 02 월", title: "2학기 중간고사", category: "시험" },
-];
-
+const loading = "불러오는 중…";
+const loadError = "불러오지 못했어요";
+const examGrades = Object.keys(defaultClassesByGrade).map(Number);
+const examDateFormat = new Intl.DateTimeFormat("ko-KR", { month: "long", day: "numeric", timeZone: "UTC" });
 
 export default function AdminMainPage() {
+  const [today, setToday] = useState(todayAtSchool);
+  useEffect(() => {
+    const updateDate = () => setToday(todayAtSchool());
+    const timer = window.setInterval(updateDate, 60_000);
+    window.addEventListener("focus", updateDate);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", updateDate);
+    };
+  }, []);
+
+  const { weekStart, weekEnd, rangeEnd } = dashboardDates(today);
+  const session = readAdminSession();
+  const academics = useQuery({
+    queryKey: [...academicScheduleQueryKey, weekStart, rangeEnd],
+    queryFn: ({ signal }) => getAcademicSchedules(weekStart, rangeEnd, signal),
+    retry: false,
+  });
+  const assessments = useQuery({
+    queryKey: assessmentQueryKey,
+    queryFn: ({ signal }) => getAssessments(signal),
+    retry: false,
+  });
+  const teachers = useTeachers(session?.accessToken ?? null);
+  const homeTime = useQuery({
+    queryKey: [...homeTimeQueryKey, today],
+    queryFn: ({ signal }) => getHomeTime(today, signal),
+    retry: false,
+  });
+  const supervisors = useQuery({
+    queryKey: [...supervisorQueryKey, today],
+    queryFn: ({ signal }) => getSupervisors(today, signal),
+    retry: false,
+  });
+
+  const exam = nextExam(academics.data ?? [], today);
+  const timetables = useQueries({
+    queries: exam ? examGrades.map((grade) => {
+      const filter = { schoolYear: exam.schoolYear, semester: exam.semester, type: exam.type, grade };
+      return {
+        queryKey: ["exam-timetable", session?.schoolCode ?? "", filter, 0],
+        queryFn: ({ signal }: { signal: AbortSignal }) => getTimetable(filter, undefined, signal),
+        retry: false,
+      };
+    }) : [],
+  });
+  const hasTimetable = exam && timetables.some(({ data }) => data?.some(({ date, subjectId }) =>
+    subjectId != null && exam.dates.some(({ startDate, endDate }) => startDate <= date && date <= endDate),
+  ));
+  const timetableStatus = hasTimetable ? "시간표 등록됨"
+    : timetables.some(({ isPending }) => isPending) ? "시간표 확인 중"
+    : timetables.some(({ isError }) => isError) ? "시간표 확인 실패"
+    : "등록된 시간표 없음";
+
+  const weeklyCount = academics.data?.filter(({ startDate, endDate }) => startDate <= weekEnd && endDate >= weekStart).length;
+  const pendingCount = assessments.data?.filter(({ endDate }) => endDate >= today).length;
+  const schedules = upcomingSchedules(academics.data ?? [], assessments.data ?? [], today, rangeEnd);
+  const scheduleFailures = [
+    academics.isError && !academics.data && "학사일정",
+    assessments.isError && !assessments.data && "수행평가",
+  ].filter(Boolean);
+  const schedulesPending = academics.isPending || assessments.isPending;
+
   return (
     <Dashboard>
       <PageHeading title="학교 운영을 한눈에" description="오늘의 학교 일정과 주요 관리 현황을 확인하세요." />
-      <Summaries>{summaries.map((summary) => <SummaryCard key={summary.title} {...summary} />)}</Summaries>
+      <Summaries>
+        <SummaryCard title="학사일정" value={weeklyCount === undefined ? academics.isError ? loadError : loading : `이번 주 일정 ${weeklyCount}건`} description="학사일정 관리" to="/calendar" />
+        <SummaryCard title="수행평가" value={pendingCount === undefined ? assessments.isError ? loadError : loading : `마감 예정 ${pendingCount}건`} description="수행평가 관리" to="/assessments" />
+        <SummaryCard title="시험 시간표"
+          value={exam ? `${examTypeLabel[exam.type]} ${examCountdown(exam.startDate, today)}`
+            : academics.isPending ? loading : academics.isError ? loadError : "조회 기간 내 시험 없음"}
+          description={exam ? `${examDateFormat.format(new Date(exam.startDate))} 시작 · ${timetableStatus}` : "시험 시간표 관리"}
+          to="/exam-timetable" />
+        <SummaryCard title="선생님 정보" value={teachers.data ? `등록 선생님 ${teachers.data.length}명` : teachers.isError ? loadError : loading} description="선생님 정보 관리" to="/teachers" />
+      </Summaries>
       <Middle>
         <Panel aria-labelledby="schedule-title">
           <PanelHeader><div><h2 id="schedule-title">다가오는 학교 일정</h2><p>학교 일정과 수행평가를 함께 확인하세요.</p></div><ActionLink variant="text" to="/calendar">학사일정 관리</ActionLink></PanelHeader>
-          <Table><colgroup><col style={{ width: "20%" }} /><col /><col style={{ width: "24%" }} /></colgroup><thead><tr><th scope="col">일자</th><th scope="col">일정</th><th scope="col">유형</th></tr></thead><tbody>{schedules.map((schedule) => <tr key={schedule.title}><MutedCell>{schedule.date}</MutedCell><td>{schedule.title}</td><CategoryCell>{schedule.category}</CategoryCell></tr>)}</tbody></Table>
+          <Table>
+            <colgroup><col style={{ width: "20%" }} /><col /><col style={{ width: "24%" }} /></colgroup>
+            <thead><tr><th scope="col">일자</th><th scope="col">일정</th><th scope="col">유형</th></tr></thead>
+            <tbody>
+              {schedules.map(({ key, date, title, category }) => (
+                <tr key={key}><MutedCell>{scheduleDateLabel(date)}</MutedCell><td>{title}</td><CategoryCell>{category}</CategoryCell></tr>
+              ))}
+              {schedulesPending && <tr><MutedCell colSpan={3}>{loading}</MutedCell></tr>}
+              {scheduleFailures.length > 0 && <tr><MutedCell colSpan={3}>{scheduleFailures.join("·")} 조회에 실패했어요.</MutedCell></tr>}
+              {!schedules.length && !schedulesPending && !scheduleFailures.length && <tr><MutedCell colSpan={3}>다가오는 일정이 없어요.</MutedCell></tr>}
+            </tbody>
+          </Table>
         </Panel>
         <Departure aria-labelledby="departure-title">
           <h2 id="departure-title">하교 시간 관리</h2>
-          <DepartureDescription>하교 날짜와 시간을 설정하세요.</DepartureDescription>
+          <DepartureDescription role="status">{homeTime.data
+            ? `오늘 하교 시간 ${homeTime.data.dismissalTime.slice(0, 5)}`
+            : homeTime.isPending ? loading : homeTime.isError ? loadError : "오늘 등록된 하교 시간이 없어요."}</DepartureDescription>
           <DepartureButton to="/school-hours">하교 시간 설정</DepartureButton>
         </Departure>
       </Middle>
       <Panel aria-labelledby="supervisor-title">
         <PanelHeader><div><h2 id="supervisor-title">자습감독 선생님</h2><p>층별 자습감독 배정 현황을 확인하세요.</p></div><ActionLink to="/study-supervision">자습감독 수정</ActionLink></PanelHeader>
-        <Table $compact><colgroup><col style={{ width: "24%" }} /><col /><col style={{ width: "24%" }} /></colgroup><thead><tr><th scope="col">담당 층</th><th scope="col">감독 선생님</th><th scope="col">배정 상태</th></tr></thead><tbody>{[2, 3, 4].map((floor) => <tr key={floor}><td>{floor}층</td><MutedCell>미배정</MutedCell><MutedCell>배정 필요</MutedCell></tr>)}</tbody></Table>
+        <Table $compact>
+          <colgroup><col style={{ width: "24%" }} /><col /><col style={{ width: "24%" }} /></colgroup>
+          <thead><tr><th scope="col">담당 층</th><th scope="col">감독 선생님</th><th scope="col">배정 상태</th></tr></thead>
+          <tbody>
+            {supervisors.data?.map(({ floor, teacherId, teacherName }) => (
+              <tr key={floor}><td>{floor}층</td><MutedCell>{teacherName ?? "미배정"}</MutedCell><MutedCell>{teacherId == null ? "배정 필요" : "배정 완료"}</MutedCell></tr>
+            ))}
+            {!supervisors.data?.length && (
+              <tr><MutedCell colSpan={3}>{supervisors.isPending ? loading : supervisors.isError ? loadError : "오늘 배정 현황이 없어요."}</MutedCell></tr>
+            )}
+          </tbody>
+        </Table>
       </Panel>
     </Dashboard>
   );
