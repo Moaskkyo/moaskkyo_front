@@ -1,91 +1,43 @@
 import styled from "@emotion/styled";
 import { useState } from "react";
 import { colors } from "@/shared/styles/colors";
-import { useDdays } from "../api/useDdays";
-import {
-  getDeleteDdayErrorMessage,
-  isDdayNotFoundError,
-  useDeleteDday,
-} from "../api/useDeleteDday";
+import { useDdayStore, useMyDdays } from "../model/ddayStore";
 import type { Dday } from "../model/types";
 import DeleteDdayModal from "./DeleteDdayModal";
 import MyDdayEmpty from "./MyDdayEmpty";
 import MyDdayItem from "./MyDdayItem";
 
 export default function MyDdayCard() {
-  const { data, isLoading } = useDdays();
-  // 서버가 가까운 날짜순으로 내려주므로 지난 D-day만 뺀다.
-  const upcomingDdays = data?.ddays?.filter(
-    (dday) => dday.remainingDays >= 0,
-  );
+  // 지난 D-day는 목록에서 뺀다.
+  const upcomingDdays = useMyDdays().filter((dday) => dday.remainingDays >= 0);
+  const removeDday = useDdayStore((state) => state.removeDday);
   const [pendingDelete, setPendingDelete] = useState<Dday | null>(null);
-  const deleteMutation = useDeleteDday();
-  const [deleteErrorMessage, setDeleteErrorMessage] = useState<string | null>(
-    null,
-  );
-
-  const closeDeleteModal = () => {
-    setPendingDelete(null);
-    setDeleteErrorMessage(null);
-  };
-
-  // 삭제 요청 중에는 결과가 다른 D-day 모달에 섞이지 않도록 닫지 않는다.
-  const handleCancelDelete = () => {
-    if (deleteMutation.isPending) return;
-    closeDeleteModal();
-  };
 
   const handleConfirmDelete = () => {
-    if (!pendingDelete || deleteMutation.isPending) return;
-    setDeleteErrorMessage(null);
-    deleteMutation.mutate(pendingDelete.ddayId, {
-      onSuccess: closeDeleteModal,
-      onError: (error) => {
-        // 이미 없는 D-day면 목록에서 빠지므로 모달만 닫는다.
-        if (isDdayNotFoundError(error)) {
-          closeDeleteModal();
-          return;
-        }
-        setDeleteErrorMessage(getDeleteDdayErrorMessage(error));
-      },
-    });
-  };
-
-  const renderBody = () => {
-    if (!upcomingDdays) {
-      return (
-        <Status>
-          {isLoading ? "불러오는 중입니다..." : "불러오지 못했습니다"}
-        </Status>
-      );
-    }
-    if (upcomingDdays.length === 0) return <MyDdayEmpty />;
-    return (
-      <List>
-        {upcomingDdays.map((dday) => (
-          <MyDdayItem
-            key={dday.ddayId}
-            dday={dday}
-            onDelete={setPendingDelete}
-          />
-        ))}
-      </List>
-    );
+    if (!pendingDelete) return;
+    removeDday(pendingDelete.id);
+    setPendingDelete(null);
   };
 
   return (
     <Wrapper>
       <Header>
         <Title>내 D-day</Title>
-        {upcomingDdays && <Count>{upcomingDdays.length}개</Count>}
+        <Count>{upcomingDdays.length}개</Count>
       </Header>
-      {renderBody()}
+      {upcomingDdays.length === 0 ? (
+        <MyDdayEmpty />
+      ) : (
+        <List>
+          {upcomingDdays.map((dday) => (
+            <MyDdayItem key={dday.id} dday={dday} onDelete={setPendingDelete} />
+          ))}
+        </List>
+      )}
       {pendingDelete && (
         <DeleteDdayModal
           dday={pendingDelete}
-          isDeleting={deleteMutation.isPending}
-          errorMessage={deleteErrorMessage}
-          onCancel={handleCancelDelete}
+          onCancel={() => setPendingDelete(null)}
           onConfirm={handleConfirmDelete}
         />
       )}
@@ -121,16 +73,6 @@ const Title = styled.h2`
 const Count = styled.span`
   color: ${colors.textMuted};
   font-size: 13px;
-`;
-
-const Status = styled.p`
-  display: flex;
-  flex: 1;
-  justify-content: center;
-  align-items: center;
-  margin: 0;
-  color: ${colors.textMuted};
-  font-size: 14px;
 `;
 
 const List = styled.ul`

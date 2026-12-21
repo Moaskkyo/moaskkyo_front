@@ -1,20 +1,20 @@
 import styled from "@emotion/styled";
 import { useRef, useState, type ChangeEvent } from "react";
-import { useMainImage } from "@/features/setting/api/useMainImage";
-import {
-  getUpdateMainImageError,
-  useUpdateMainImage,
-} from "@/features/setting/api/useUpdateMainImage";
 import {
   MAIN_IMAGE_ACCEPT,
   MAIN_IMAGE_MAX_BYTES,
   MAIN_IMAGE_TYPES,
   NOT_SUPPORTED_ERROR,
   TOO_LARGE_ERROR,
-  toMainImageSrc,
+  UPLOAD_FAILED_ERROR,
   type MainImageError,
 } from "@/features/setting/model/mainImage";
-import { Card, CardDescription, CardTitle } from "@/features/setting/ui/SettingCard";
+import {
+  isQuotaExceededError,
+  readFileAsDataUrl,
+  useMainImageStore,
+} from "@/features/setting/model/mainImageStore";
+import { Card, CardDescription, CardTitle } from "@/shared/SettingCard";
 import { colors } from "@/shared/styles/colors";
 
 interface MainImageCardProps {
@@ -24,8 +24,23 @@ interface MainImageCardProps {
 export default function MainImageCard({ onChanged }: MainImageCardProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<MainImageError | null>(null);
-  const { data: mainImage } = useMainImage();
-  const { mutate: updateMainImage, isPending } = useUpdateMainImage();
+  const mainImage = useMainImageStore((state) => state.image);
+  const setImage = useMainImageStore((state) => state.setImage);
+  const [isPending, setIsPending] = useState(false);
+
+  const saveImage = async (file: File) => {
+    setIsPending(true);
+    try {
+      setImage(await readFileAsDataUrl(file));
+      setError(null);
+      onChanged?.();
+    } catch (saveError) {
+      console.error("메인 이미지를 저장하지 못했어요.", saveError);
+      setError(isQuotaExceededError(saveError) ? TOO_LARGE_ERROR : UPLOAD_FAILED_ERROR);
+    } finally {
+      setIsPending(false);
+    }
+  };
 
   const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -39,19 +54,15 @@ export default function MainImageCard({ onChanged }: MainImageCardProps) {
       setError(TOO_LARGE_ERROR);
       return;
     }
-    setError(null);
-    updateMainImage(file, {
-      onSuccess: () => onChanged?.(),
-      onError: (uploadError) => setError(getUpdateMainImageError(uploadError)),
-    });
+    void saveImage(file);
   };
 
   return (
     <Card>
       <Row>
         <Preview>
-          {mainImage && !mainImage.isDefault ? (
-            <PreviewImage src={toMainImageSrc(mainImage.imageUrl)} alt="현재 메인 이미지" />
+          {mainImage ? (
+            <PreviewImage src={mainImage} alt="현재 메인 이미지" />
           ) : (
             <>
               <PreviewLogo>모앗꾜</PreviewLogo>
@@ -61,13 +72,13 @@ export default function MainImageCard({ onChanged }: MainImageCardProps) {
         </Preview>
         <Info>
           <CardTitle>메인 이미지</CardTitle>
-          <Description>PNG, JPG, GIF, WEBP 파일을 올릴 수 있어요</Description>
+          <Description>PNG, JPG, GIF, WEBP 파일(2MB 이하)을 올릴 수 있어요. 이 기기에만 저장돼요</Description>
           <ChangeButton
             type="button"
             disabled={isPending}
             onClick={() => inputRef.current?.click()}
           >
-            {isPending ? "올리는 중..." : "이미지 변경"}
+            {isPending ? "저장 중..." : "이미지 변경"}
           </ChangeButton>
           {error && (
             <ErrorBox role="alert">
@@ -103,8 +114,8 @@ const Preview = styled.div`
   width: 280px;
   height: 160px;
   overflow: hidden;
-  background-color: #dbeafe;
-  border: 1px solid #bfdbfe;
+  background-color: ${colors.primaryTint};
+  border: 1px solid ${colors.primaryBorder};
   border-radius: 12px;
 `;
 
@@ -175,7 +186,7 @@ const ErrorTitle = styled.span`
 `;
 
 const ErrorHint = styled.span`
-  color: #475569;
+  color: ${colors.textSubtle};
   font-size: 14px;
   line-height: 20px;
 `;

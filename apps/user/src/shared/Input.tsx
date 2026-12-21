@@ -66,10 +66,10 @@ const Control = styled.input<{ $hasToggle: boolean }>`
   width: 100%;
   height: 52px;
   padding: 0 ${({ $hasToggle }) => ($hasToggle ? "64px" : "16px")} 0 16px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid ${colors.borderStrong};
   border-radius: 12px;
   background-color: ${colors.surface};
-  color: #1e293b;
+  color: ${colors.textStrong};
   font-size: 16px;
   font-family: inherit;
 

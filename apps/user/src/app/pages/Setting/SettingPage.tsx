@@ -1,45 +1,22 @@
 import styled from "@emotion/styled";
 import { useState } from "react";
-import {
-  BirthdayPublicCard,
-  FeedbackEmailCard,
-  MainImageCard,
-  RESULT_MESSAGE,
-  ResultPopup,
-  useBirthdaySetting,
-  useUpdateBirthdaySetting,
-} from "@/features/setting";
+import { HomeTimeCard } from "@/features/d-day-count";
+import { SchoolSettingCard } from "@/features/select-school";
+import { MainImageCard, RESULT_MESSAGE, ResultPopup, ThemeCard } from "@/features/setting";
 import { colors } from "@/shared/styles/colors";
 
 export default function SettingPage() {
   const [popupMessage, setPopupMessage] = useState<string | null>(null);
-  const { data: birthdaySetting } = useBirthdaySetting();
-  const { mutate: updateBirthday, isPending: isUpdatingBirthday } =
-    useUpdateBirthdaySetting();
-
-  const handleToggleBirthday = () => {
-    if (!birthdaySetting) return;
-
-    updateBirthday(
-      { birthdayPublic: !birthdaySetting.birthdayPublic },
-      {
-        onSuccess: () => setPopupMessage(RESULT_MESSAGE.changed),
-        onError: () => setPopupMessage(RESULT_MESSAGE.retry),
-      },
-    );
-  };
+  const showChanged = () => setPopupMessage(RESULT_MESSAGE.changed);
 
   return (
     <Page>
       <Title>설정</Title>
       <Cards>
-        <MainImageCard onChanged={() => setPopupMessage(RESULT_MESSAGE.changed)} />
-        <BirthdayPublicCard
-          checked={birthdaySetting?.birthdayPublic ?? false}
-          disabled={!birthdaySetting || isUpdatingBirthday}
-          onToggle={handleToggleBirthday}
-        />
-        <FeedbackEmailCard />
+        <SchoolSettingCard onChanged={showChanged} />
+        <HomeTimeCard />
+        <ThemeCard />
+        <MainImageCard onChanged={showChanged} />
       </Cards>
       {popupMessage && (
         <ResultPopup message={popupMessage} onConfirm={() => setPopupMessage(null)} />

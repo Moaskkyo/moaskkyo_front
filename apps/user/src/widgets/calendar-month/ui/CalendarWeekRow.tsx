@@ -1,6 +1,6 @@
 import styled from "@emotion/styled";
 import { useMemo } from "react";
-import { hasDetailView, ScheduleChip, type Schedule } from "@/entities/schedule";
+import { ScheduleChip, type Schedule } from "@/entities/schedule";
 import { isSameDay, isSameMonth } from "@/shared/lib/date";
 import { buildWeekSegments } from "@/widgets/calendar-month/model/buildWeekSegments";
 import CalendarDayCell from "@/widgets/calendar-month/ui/CalendarDayCell";
@@ -63,7 +63,7 @@ export default function CalendarWeekRow({
             schedule={segment.schedule}
             isStart={segment.isStart}
             isEnd={segment.isEnd}
-            onClick={hasDetailView(segment.schedule) ? onSelectSchedule : undefined}
+            onClick={onSelectSchedule}
           />
         </Segment>
       ))}

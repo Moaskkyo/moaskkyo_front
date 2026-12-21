@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "user",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "-w", "@moaskkyo/user", "--", "--port", "5191", "--strictPort"],
+      "port": 5191
+    }
+  ]
+}

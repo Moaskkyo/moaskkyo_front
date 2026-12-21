@@ -4,8 +4,7 @@ import { InformationPage } from "@/app/pages/Information";
 import { SettingPage } from "@/app/pages/Setting";
 import { TimeTablePage } from "@/app/pages/Timetable";
 import { CalendarPage } from "@/app/pages/calendar";
-import { LoginPage } from "@/app/pages/login";
-import { SignupPage } from "@/app/pages/signup";
+import { SetupPage } from "@/app/pages/setup";
 import Layout from "@/app/Layout";
 
 function App() {
@@ -20,8 +19,7 @@ function App() {
           <Route path="/information" element={<InformationPage />} />
           <Route path="/setting" element={<SettingPage />} />
         </Route>
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/signup" element={<SignupPage />} />
+        <Route path="/setup" element={<SetupPage />} />
       </Routes>
     </BrowserRouter>
   );

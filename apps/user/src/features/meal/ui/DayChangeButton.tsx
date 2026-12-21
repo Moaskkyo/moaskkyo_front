@@ -1,4 +1,5 @@
 import styled from "@emotion/styled";
+import { colors } from "@/shared/styles/colors";
 
 interface DayChangeButtonProps {
   text: string;
@@ -13,10 +14,10 @@ export default function DayChangeButton({
 }
 
 const Text = styled.div`
-  color: #334155;
+  color: ${colors.textSecondary};
   font-size: 14px;
-  background-color: white;
-  border: 1px solid #e2e8f0;
+  background-color: ${colors.surface};
+  border: 1px solid ${colors.border};
   border-radius: 12px;
   padding: 14px 16px;
   font-weight: bold;

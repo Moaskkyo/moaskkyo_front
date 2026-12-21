@@ -2,6 +2,7 @@ import styled from "@emotion/styled";
 import type { CurrentLabel, Dish } from "../../model/type";
 import { MEAL_EMPTY_TEXT } from "../../model/message";
 import { toDayLabel } from "../../utils/date";
+import { colors } from "@/shared/styles/colors";
 
 interface DayMealProps {
   date: Date;
@@ -37,23 +38,23 @@ export default function DayMeal({
 const Wrapper = styled.div<{ $isCurrent: boolean }>`
   flex: 1;
   padding: 20px;
-  background-color: white;
-  border: 1px solid ${({ $isCurrent }) => ($isCurrent ? "#3b82f6" : "#e2e8f0")};
+  background-color: ${colors.surface};
+  border: 1px solid ${({ $isCurrent }) => ($isCurrent ? colors.accent : colors.border)};
   box-shadow: ${({ $isCurrent }) =>
-    $isCurrent ? "0 0 0 1px #3b82f6" : "none"};
+    $isCurrent ? "0 0 0 1px ${colors.accent}" : "none"};
   border-radius: 16px;
 `;
 
 const Title = styled.div<{ $isCurrent: boolean }>`
   font-size: 18px;
   font-weight: bold;
-  color: ${({ $isCurrent }) => ($isCurrent ? "#2563eb" : "#0f172a")};
+  color: ${({ $isCurrent }) => ($isCurrent ? colors.primary : colors.text)};
   margin-bottom: 16px;
 `;
 
 const Dishes = styled.div`
   font-size: 16px;
-  color: #334155;
+  color: ${colors.textSecondary};
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -61,5 +62,5 @@ const Dishes = styled.div`
 
 const Empty = styled.div`
   font-size: 14px;
-  color: #94a3b8;
+  color: ${colors.textDisabled};
 `;

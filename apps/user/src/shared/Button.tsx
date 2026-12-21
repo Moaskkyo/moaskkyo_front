@@ -1,4 +1,5 @@
 import styled from "@emotion/styled";
+import { colors } from "@/shared/styles/colors";
 
 interface ButtonProps {
   text: string;
@@ -16,8 +17,8 @@ export default function Button({ text, width = "auto", onClick }: ButtonProps) {
 
 const Wrapper = styled.div<{ $width: string }>`
   width: ${({ $width }) => $width};
-  background-color: #2563eb;
-  color: white;
+  background-color: ${colors.primary};
+  color: ${colors.onPrimary};
   height: 44px;
   font-size: 14px;
   font-weight: bold;
@@ -31,6 +32,6 @@ const Wrapper = styled.div<{ $width: string }>`
   cursor: pointer;
 
   &:hover {
-    background-color: #1d4ed8;
+    background-color: ${colors.primaryStrong};
   }
 `;

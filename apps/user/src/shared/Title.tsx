@@ -1,4 +1,5 @@
 import styled from "@emotion/styled";
+import { colors } from "@/shared/styles/colors";
 
 interface TitleProps {
   title: string;
@@ -18,7 +19,7 @@ const Wrapper = styled.div``;
 
 const Heading = styled.h1`
   margin: 0;
-  color: #1e293b;
+  color: ${colors.textStrong};
   font-size: 32px;
   font-weight: 700;
   line-height: 40px;
@@ -26,7 +27,7 @@ const Heading = styled.h1`
 
 const Description = styled.p`
   margin: 8px 0 0;
-  color: #475569;
+  color: ${colors.textSubtle};
   font-size: 14px;
   line-height: 20px;
 `;

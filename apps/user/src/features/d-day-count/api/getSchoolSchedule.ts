@@ -1,3 +1,4 @@
+import { readSchool } from "@/entities/school";
 import { neisApi } from "@/shared/api";
 import type { SchoolScheduleResponse } from "../model/types";
 
@@ -5,10 +6,8 @@ const key = import.meta.env.VITE_NEIS_KEY;
 const NO_DATA_CODE = "INFO-200";
 
 const getSchoolSchedule = async (from: string, to: string) => {
-  const atptCode = localStorage.getItem("atptCode");
-  const schoolCode = localStorage.getItem("schoolCode");
-
-  if (!atptCode || !schoolCode) {
+  const school = readSchool();
+  if (!school) {
     throw new Error("학교 정보가 없습니다.");
   }
 
@@ -20,8 +19,8 @@ const getSchoolSchedule = async (from: string, to: string) => {
         Type: "json",
         pIndex: 1,
         pSize: 1000,
-        ATPT_OFCDC_SC_CODE: atptCode,
-        SD_SCHUL_CODE: schoolCode,
+        ATPT_OFCDC_SC_CODE: school.atptCode,
+        SD_SCHUL_CODE: school.schoolCode,
         AA_FROM_YMD: from,
         AA_TO_YMD: to,
       },

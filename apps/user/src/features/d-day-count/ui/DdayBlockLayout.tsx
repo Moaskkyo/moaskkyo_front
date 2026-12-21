@@ -1,5 +1,6 @@
 import styled from "@emotion/styled";
 import type { ReactNode } from "react";
+import { colors } from "@/shared/styles/colors";
 
 interface DdayBlockLayoutProps {
   title: string;
@@ -55,7 +56,7 @@ const Wrapper = styled.div<{
   height: ${({ $height }) => $height}px;
   flex-direction: column;
   border-radius: 16px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid ${colors.border};
   background: ${({ $background }) => $background ?? "transparent"};
   gap: ${({ $dayCountDown }) => ($dayCountDown !== undefined ? "8px" : "16px")};
   justify-content: space-between;
@@ -67,12 +68,12 @@ const Title = styled.div`
 `;
 
 const Time = styled.div`
-  color: #2563eb;
+  color: ${colors.primary};
   font-size: 64px;
   font-weight: bold;
 `;
 
 const Text = styled.div`
-  color: #475569;
+  color: ${colors.textSubtle};
   font-size: 14px;
 `;

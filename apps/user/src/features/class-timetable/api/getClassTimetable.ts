@@ -1,6 +1,7 @@
 import { neisApi } from "@/shared/api";
 import type {
   StudentClass,
+  TimetableEndpoint,
   TimetableResponse,
   TimetableRow,
 } from "../model/types";
@@ -8,6 +9,12 @@ import type {
 const NEIS_KEY = import.meta.env.VITE_NEIS_KEY;
 /** 해당하는 데이터가 없음. 에러가 아니라 빈 시간표다. */
 const NO_DATA_CODE = "INFO-200";
+
+const getEndpoint = (schoolKind: string): TimetableEndpoint => {
+  if (schoolKind === "초등학교") return "elsTimetable";
+  if (schoolKind === "중학교") return "misTimetable";
+  return "hisTimetable";
+};
 
 interface GetClassTimetableParams {
   student: StudentClass;
@@ -20,7 +27,8 @@ const getClassTimetable = async ({
   from,
   to,
 }: GetClassTimetableParams): Promise<TimetableRow[]> => {
-  const response = await neisApi.get<TimetableResponse>("/hisTimetable", {
+  const endpoint = getEndpoint(student.schoolKind);
+  const response = await neisApi.get<TimetableResponse>(`/${endpoint}`, {
     params: {
       Type: "json",
       KEY: NEIS_KEY,
@@ -34,9 +42,9 @@ const getClassTimetable = async ({
     },
   });
 
-  const { hisTimetable, RESULT } = response.data;
-  if (hisTimetable) {
-    return hisTimetable.find((item) => item.row)?.row ?? [];
+  const { [endpoint]: timetable, RESULT } = response.data;
+  if (timetable) {
+    return timetable.find((item) => item.row)?.row ?? [];
   }
   if (RESULT?.CODE === NO_DATA_CODE) return [];
 

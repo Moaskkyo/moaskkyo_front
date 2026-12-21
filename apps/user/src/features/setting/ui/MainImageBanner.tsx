@@ -1,15 +1,14 @@
 import styled from "@emotion/styled";
-import { useMainImage } from "@/features/setting/api/useMainImage";
-import { toMainImageSrc } from "@/features/setting/model/mainImage";
+import { useMainImageStore } from "@/features/setting/model/mainImageStore";
 import { colors } from "@/shared/styles/colors";
 
 export default function MainImageBanner() {
-  const { data: mainImage } = useMainImage();
+  const mainImage = useMainImageStore((state) => state.image);
 
   return (
     <Banner>
-      {mainImage && !mainImage.isDefault ? (
-        <BannerImage src={toMainImageSrc(mainImage.imageUrl)} alt="메인 이미지" />
+      {mainImage ? (
+        <BannerImage src={mainImage} alt="메인 이미지" />
       ) : (
         <Placeholder>메인 이미지</Placeholder>
       )}
@@ -25,7 +24,7 @@ const Banner = styled.div`
   width: 460px;
   height: 264px;
   overflow: hidden;
-  background-color: #dbeafe;
+  background-color: ${colors.primaryTint};
   border-radius: 16px;
 `;
 

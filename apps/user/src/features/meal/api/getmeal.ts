@@ -1,12 +1,11 @@
 import { API } from "./base";
+import { readSchool } from "@/entities/school";
 import type { MealResponse } from "../model/type";
 const key = import.meta.env.VITE_NEIS_KEY;
 
 const getMeal = async (from: string, to: string = from) => {
-  const atpt_code = localStorage.getItem("atptCode") ?? null;
-  const school_code = localStorage.getItem("schoolCode") ?? null;
-
-  if (!school_code || !atpt_code) return null;
+  const school = readSchool();
+  if (!school) return null;
 
   return await API.get<MealResponse>("/mealServiceDietInfo", {
     params: {
@@ -14,8 +13,8 @@ const getMeal = async (from: string, to: string = from) => {
       Type: "json",
       pIndex: 1,
       pSize: 100,
-      ATPT_OFCDC_SC_CODE: atpt_code,
-      SD_SCHUL_CODE: school_code,
+      ATPT_OFCDC_SC_CODE: school.atptCode,
+      SD_SCHUL_CODE: school.schoolCode,
       MLSV_FROM_YMD: from,
       MLSV_TO_YMD: to,
     },

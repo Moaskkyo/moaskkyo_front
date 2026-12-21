@@ -1,9 +1,5 @@
 import styled from "@emotion/styled";
 import { SCHEDULE_CATEGORY_CONFIG } from "@/entities/schedule/model/category";
-import {
-  getScheduleChipLabel,
-  getScheduleTitle,
-} from "@/entities/schedule/model/lib";
 import type { Schedule } from "@/entities/schedule/model/types";
 
 interface ScheduleChipProps {
@@ -23,7 +19,7 @@ export default function ScheduleChip({
   onClick,
 }: ScheduleChipProps) {
   const config = SCHEDULE_CATEGORY_CONFIG[schedule.category];
-  const title = getScheduleTitle(schedule);
+  const { title } = schedule;
   const styleProps = {
     $text: config.text,
     $background: config.background,
@@ -40,14 +36,14 @@ export default function ScheduleChip({
         onClick={() => onClick(schedule)}
         {...styleProps}
       >
-        {getScheduleChipLabel(schedule)}
+        {title}
       </ChipButton>
     );
   }
 
   return (
     <Wrapper title={title} {...styleProps}>
-      {getScheduleChipLabel(schedule)}
+      {title}
     </Wrapper>
   );
 }

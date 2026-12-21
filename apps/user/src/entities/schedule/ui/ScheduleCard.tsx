@@ -2,10 +2,7 @@ import styled from "@emotion/styled";
 import { formatShortDate, parseDateKey } from "@/shared/lib/date";
 import { colors } from "@/shared/styles/colors";
 import { SCHEDULE_CATEGORY_CONFIG } from "@/entities/schedule/model/category";
-import {
-  getScheduleTitle,
-  isMultiDaySchedule,
-} from "@/entities/schedule/model/lib";
+import { isMultiDaySchedule } from "@/entities/schedule/model/lib";
 import type { Schedule } from "@/entities/schedule/model/types";
 import ScheduleCategoryBadge from "@/entities/schedule/ui/ScheduleCategoryBadge";
 
@@ -25,7 +22,7 @@ export default function ScheduleCard({ schedule, onClick }: ScheduleCardProps) {
     <>
       <ScheduleCategoryBadge category={schedule.category} />
       <TitleRow>
-        <Title>{getScheduleTitle(schedule)}</Title>
+        <Title>{schedule.title}</Title>
         {period && <Period>{period}</Period>}
       </TitleRow>
     </>
@@ -35,7 +32,7 @@ export default function ScheduleCard({ schedule, onClick }: ScheduleCardProps) {
     return (
       <CardButton
         type="button"
-        aria-label={`${getScheduleTitle(schedule)} 상세 보기`}
+        aria-label={`${schedule.title} 상세 보기`}
         $accent={accent}
         onClick={() => onClick(schedule)}
       >

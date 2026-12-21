@@ -3,6 +3,7 @@ import { WEEKDAY_NAMES, type Dish } from "../../model/type";
 import { getCurrentLabel, type CurrentMeal } from "../../utils/mealTime";
 import { getMonthWeekdays, getOtherMonth, toApiDate } from "../../utils/date";
 import MonthDay from "./MonthDay";
+import { colors } from "@/shared/styles/colors";
 
 interface MonthCalendarProps {
   month: Date;
@@ -45,8 +46,8 @@ export default function MonthCalendar({
 const Calendar = styled.div`
   width: 100%;
   padding: 16px 11px;
-  background-color: white;
-  border: 1px solid #e2e8f0;
+  background-color: ${colors.surface};
+  border: 1px solid ${colors.border};
   border-radius: 16px;
   box-sizing: border-box;
 `;
@@ -62,7 +63,7 @@ const WeekdayName = styled.div`
   padding-bottom: 10px;
   font-size: 14px;
   line-height: 20px;
-  color: #475569;
+  color: ${colors.textSubtle};
   text-align: center;
 `;
 
@@ -70,6 +71,6 @@ const Grid = styled.div`
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   gap: 2px;
-  background-color: #e2e8f0;
-  border: 2px solid #e2e8f0;
+  background-color: ${colors.border};
+  border: 2px solid ${colors.border};
 `;

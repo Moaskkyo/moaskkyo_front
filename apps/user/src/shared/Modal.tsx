@@ -59,7 +59,7 @@ const Dialog = styled.div`
   padding: 20px;
   background-color: ${colors.surface};
   border-radius: 16px;
-  box-shadow: 0 20px 48px rgba(15, 23, 42, 0.2);
+  box-shadow: 0 20px 48px ${colors.shadow};
   box-sizing: border-box;
 `;
 

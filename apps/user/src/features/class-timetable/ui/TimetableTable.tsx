@@ -39,14 +39,7 @@ export default function TimetableTable({
               const lesson = byDay.get(day.ymd)?.get(period);
               return (
                 <LessonCell key={day.ymd}>
-                  {lesson && (
-                    <>
-                      <Subject title={lesson.subject}>{lesson.subject}</Subject>
-                      {lesson.classroom && (
-                        <MovingBadge>이동 · {lesson.classroom}</MovingBadge>
-                      )}
-                    </>
-                  )}
+                  {lesson && <Subject title={lesson.subject}>{lesson.subject}</Subject>}
                 </LessonCell>
               );
             })}
@@ -103,20 +96,4 @@ const Subject = styled.div`
   line-height: 19px;
   word-break: keep-all;
   overflow-wrap: anywhere;
-`;
-
-/** 이동할 교실 이름은 잘리면 안 되므로 좁은 칸에서는 줄바꿈한다. */
-const MovingBadge = styled.span`
-  display: inline-block;
-  max-width: 100%;
-  margin-top: 4px;
-  padding: 2px 8px;
-  font-size: 12px;
-  line-height: 16px;
-  color: #92400e;
-  word-break: keep-all;
-  overflow-wrap: anywhere;
-  background-color: #fef3c7;
-  border-radius: 10px;
-  box-sizing: border-box;
 `;

@@ -1,19 +1,15 @@
-import { getMovingClassroom } from "./movingClassrooms";
-import type { StudentClass, TimetableLesson, TimetableRow } from "./types";
+import type { TimetableLesson, TimetableRow } from "./types";
 
 export const DEFAULT_PERIOD_COUNT = 7;
 
-/** 화면 표시와 이동교실 비교에 같이 쓴다. 예: "* 펌웨어 구현" → "펌웨어 구현" */
+/** 과목명 앞의 표시를 정리한다. 예: "* 펌웨어 구현" → "펌웨어 구현" */
 export const normalizeSubjectName = (name: string) =>
   name.trim().replace(/^\*\s*/, "").trim();
 
 /** 날짜(yyyyMMdd) → 교시 → 수업 */
 export type TimetableByDay = Map<string, Map<number, TimetableLesson>>;
 
-export const groupTimetable = (
-  rows: TimetableRow[],
-  student: StudentClass,
-): TimetableByDay => {
+export const groupTimetable = (rows: TimetableRow[]): TimetableByDay => {
   const byDay: TimetableByDay = new Map();
 
   rows.forEach((row) => {
@@ -22,11 +18,7 @@ export const groupTimetable = (
     if (!Number.isInteger(period) || period < 1 || !subject) return;
 
     const lessons = byDay.get(row.ALL_TI_YMD) ?? new Map<number, TimetableLesson>();
-    lessons.set(period, {
-      period,
-      subject,
-      classroom: getMovingClassroom(student.grade, student.classNumber, subject),
-    });
+    lessons.set(period, { period, subject });
     byDay.set(row.ALL_TI_YMD, lessons);
   });
 

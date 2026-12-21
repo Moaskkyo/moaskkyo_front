@@ -1,4 +1,5 @@
 import styled from "@emotion/styled";
+import { colors } from "@/shared/styles/colors";
 
 interface ButtonProps {
   text: string;
@@ -22,9 +23,9 @@ export default function SelectButton({
 
 const Wrapper = styled.div<{ $width: string; $selected: boolean }>`
   width: ${({ $width }) => $width};
-  color: ${({ $selected }) => ($selected ? "#1D4ED8" : "#334155")};
-  background-color: ${({ $selected }) => ($selected ? "#EFF6FF" : "white")};
-  border: 1px solid ${({ $selected }) => ($selected ? "#BFDBFE" : "#e2e8f0")};
+  color: ${({ $selected }) => ($selected ? colors.primaryStrong : colors.textSecondary)};
+  background-color: ${({ $selected }) => ($selected ? colors.primarySoft : colors.surface)};
+  border: 1px solid ${({ $selected }) => ($selected ? colors.primaryBorder : colors.border)};
   height: 44px;
   font-size: ${({ $selected }) => ($selected ? "16px" : "14px")};
   font-weight: bold;

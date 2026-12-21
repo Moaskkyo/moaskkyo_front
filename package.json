@@ -8,10 +8,8 @@
   ],
   "scripts": {
     "dev:user": "npm run dev -w @moaskkyo/user",
-    "dev:admin": "npm run dev -w @moaskkyo/admin",
     "build": "npm run build --workspaces",
     "build:user": "npm run build -w @moaskkyo/user",
-    "build:admin": "npm run build -w @moaskkyo/admin",
     "lint": "oxlint"
   },
   "devDependencies": {

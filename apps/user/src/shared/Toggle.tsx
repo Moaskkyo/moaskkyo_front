@@ -1,4 +1,5 @@
 import styled from "@emotion/styled";
+import { colors } from "@/shared/styles/colors";
 
 interface ToggleProps {
   checked: boolean;
@@ -27,7 +28,7 @@ const Wrapper = styled.button<{ $checked: boolean }>`
   padding: 2px;
   border: none;
   border-radius: 999px;
-  background-color: ${({ $checked }) => ($checked ? "#2563EB" : "#cbd5e1")};
+  background-color: ${({ $checked }) => ($checked ? colors.primary : colors.borderStrong)};
   box-sizing: border-box;
   cursor: pointer;
   transition: background-color 0.2s;
@@ -43,7 +44,7 @@ const Knob = styled.span<{ $checked: boolean }>`
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background-color: white;
+  background-color: ${colors.surface};
   transform: translateX(${({ $checked }) => ($checked ? "16px" : "0")});
   transition: transform 0.2s;
 `;

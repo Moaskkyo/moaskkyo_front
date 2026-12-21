@@ -1,14 +1,8 @@
-import { toDateKey } from "@/shared/lib/date";
-import type {
-  BirthdaySchedule,
-  NeisSchedule,
-  Schedule,
-  ScheduleDetailParams,
-  ScheduleWithDetail,
-} from "@/entities/schedule/model/types";
+import { addDays, parseDateKey, toDateKey } from "@/shared/lib/date";
+import type { Schedule, SchoolScheduleRow } from "@/entities/schedule/model/types";
 
-/** 생일 칩은 이름 3자까지만 보이고 나머지(이름 뒷부분, 학번)는 생략한다. (명세: 김김김…) */
-const BIRTHDAY_NAME_VISIBLE_LENGTH = 3;
+/** 매주 토요일마다 내려와 달력을 가리는 행은 일정으로 보지 않는다. */
+const HIDDEN_EVENT_NAMES = ["토요휴업일"];
 
 export function isMultiDaySchedule(schedule: Schedule): boolean {
   return schedule.startDate !== schedule.endDate;
@@ -24,45 +18,44 @@ export function getSchedulesOnDate(schedules: Schedule[], date: Date): Schedule[
   return schedules.filter((schedule) => includesDate(schedule, date));
 }
 
-/** 상세 패널 등 전체 제목. 생일은 "이름 학번". */
-export function getScheduleTitle(schedule: Schedule): string {
-  if (schedule.category === "BIRTHDAY") {
-    return `${schedule.name} ${formatStudentCode(schedule)}`;
-  }
-  return schedule.title;
-}
+/** yyyyMMdd → YYYY-MM-DD */
+const toDateKeyFromYmd = (ymd: string) =>
+  `${ymd.slice(0, 4)}-${ymd.slice(4, 6)}-${ymd.slice(6, 8)}`;
 
-/** 학번: 학년 + 두 자리 반 + 두 자리 번호 (예: 2학년 3반 15번 → 20315) */
-function formatStudentCode({ grade, classNumber, studentNumber }: BirthdaySchedule): string {
-  return `${grade}${toTwoDigits(classNumber)}${toTwoDigits(studentNumber)}`;
-}
+/** YYYY-MM-DD → yyyyMMdd */
+export const toYmd = (dateKey: string) => dateKey.replaceAll("-", "");
 
-function toTwoDigits(value: number): string {
-  return String(value).padStart(2, "0");
-}
+/**
+ * NEIS는 여러 날짜 일정도 하루에 한 행씩 내려준다.
+ * 같은 이름이 바로 다음 날 이어지면 하나의 기간 일정으로 합친다.
+ */
+export function toSchedules(rows: SchoolScheduleRow[]): Schedule[] {
+  const sorted = rows
+    .map((row) => ({ title: row.EVENT_NM.trim(), dateKey: toDateKeyFromYmd(row.AA_YMD) }))
+    .filter(({ title }) => title && !HIDDEN_EVENT_NAMES.includes(title))
+    .sort((a, b) => a.dateKey.localeCompare(b.dateKey));
 
-/** 달력 칩 라벨. 생일은 이름 3자 + 생략 기호, 나머지는 제목(길면 CSS 말줄임). */
-export function getScheduleChipLabel(schedule: Schedule): string {
-  if (schedule.category === "BIRTHDAY") {
-    return `${schedule.name.slice(0, BIRTHDAY_NAME_VISIBLE_LENGTH)}…`;
-  }
-  return schedule.title;
-}
+  const openByTitle = new Map<string, Schedule>();
+  const schedules: Schedule[] = [];
 
-/** 상세 내용 조회가 있는 일정인지 (명세: 수행평가·등록 학사일정·NEIS 학사일정. 공휴일·생일은 없음). */
-export function hasDetailView(schedule: Schedule): schedule is ScheduleWithDetail {
-  if (schedule.category === "ASSESSMENT") return true;
-  return schedule.category === "ACADEMIC" && schedule.type !== "HOLIDAY";
-}
+  sorted.forEach(({ title, dateKey }) => {
+    const open = openByTitle.get(title);
+    if (open && toDateKey(addDays(parseDateKey(open.endDate), 1)) === dateKey) {
+      open.endDate = dateKey;
+      return;
+    }
+    if (open && open.endDate === dateKey) return;
 
-/** 학생이 상세 내용(메모)을 등록/수정/삭제할 수 있는 일정인지 (명세: NEIS 학사일정만). */
-export function canEditDetail(schedule: Schedule): schedule is NeisSchedule {
-  return schedule.category === "ACADEMIC" && schedule.type === "NEIS";
-}
+    const schedule: Schedule = {
+      id: `neis:${toYmd(dateKey)}_${title}`,
+      category: "ACADEMIC",
+      title,
+      startDate: dateKey,
+      endDate: dateKey,
+    };
+    openByTitle.set(title, schedule);
+    schedules.push(schedule);
+  });
 
-/** 상세 내용 조회 식별값. 일정 종류마다 서버가 읽는 곳이 달라 셋 중 하나만 보낸다. */
-export function getScheduleDetailParams(schedule: ScheduleWithDetail): ScheduleDetailParams {
-  if (schedule.category === "ASSESSMENT") return { assessmentId: schedule.assessmentId };
-  if (schedule.type === "REGISTERED") return { academicId: schedule.academicId };
-  return { neisKey: schedule.neisKey };
+  return schedules;
 }

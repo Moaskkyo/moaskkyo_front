@@ -1,43 +1,30 @@
 import styled from "@emotion/styled";
-import { useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
-import { Navigate, Outlet, useNavigate } from "react-router-dom";
+import { Navigate, Outlet } from "react-router-dom";
+import { useSchoolStore } from "@/entities/school";
+import { useThemeStore } from "@/shared/lib/theme";
 import SideBar from "@/widgets/SideBar";
-import { clearAuthSession, readRefreshToken } from "@/shared/lib/auth";
-
-// 리프레시 토큰이 있으면 액세스 토큰은 다시 받을 수 있으므로 로그인 상태로 본다.
-const isLoggedIn = () => Boolean(readRefreshToken());
+import { Garland, PeekingFriends, Snowfall } from "@/widgets/christmas-decoration";
 
 export default function Layout() {
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
+  const school = useSchoolStore((state) => state.school);
+  const isChristmas = useThemeStore((state) => state.theme === "christmas");
 
-  useEffect(() => {
-    // 서버를 부르지 않는 화면(시간표 등)에서도 토큰이 사라지면 바로 로그인 화면으로 보낸다.
-    const check = () => {
-      if (isLoggedIn()) return;
-      clearAuthSession();
-      queryClient.clear();
-      navigate("/login", { replace: true });
-    };
-    const timer = window.setInterval(check, 1000);
-    window.addEventListener("focus", check);
-    window.addEventListener("storage", check);
-    return () => {
-      window.clearInterval(timer);
-      window.removeEventListener("focus", check);
-      window.removeEventListener("storage", check);
-    };
-  }, [navigate, queryClient]);
-
-  if (!isLoggedIn()) return <Navigate to="/login" replace />;
+  // 학교를 고르기 전에는 급식·시간표·학사일정을 조회할 수 없으므로 학교 선택 화면으로 보낸다.
+  if (!school) return <Navigate to="/setup" replace />;
 
   return (
     <Wrapper>
       <SideBar />
-      <Main>
+      <Main $decorated={isChristmas}>
+        {isChristmas && <Garland />}
         <Outlet />
       </Main>
+      {isChristmas && (
+        <>
+          <Snowfall />
+          <PeekingFriends />
+        </>
+      )}
     </Wrapper>
   );
 }
@@ -47,8 +34,10 @@ const Wrapper = styled.div`
   height: 100vh;
 `;
 
-const Main = styled.main`
+const Main = styled.main<{ $decorated: boolean }>`
   flex: 1;
   padding: 32px;
+  /* 크리스마스 테마에서는 오른쪽 아래 산타·루돌프에 마지막 내용이 가리지 않게 아래 여백을 둔다. */
+  padding-bottom: ${({ $decorated }) => ($decorated ? "120px" : "32px")};
   overflow-y: auto;
 `;

@@ -2,7 +2,6 @@ import styled from "@emotion/styled";
 import { useMemo } from "react";
 import {
   getSchedulesOnDate,
-  hasDetailView,
   ScheduleCard,
   type Schedule,
 } from "@/entities/schedule";
@@ -12,7 +11,7 @@ import { colors } from "@/shared/styles/colors";
 interface ScheduleDayDetailProps {
   date: Date;
   schedules: Schedule[];
-  /** 특정 일정 클릭(상세 내용 조회). 상세가 있는 일정에만 연결된다. */
+  /** 특정 일정 클릭(메모·D-day). */
   onSelectSchedule?: (schedule: Schedule) => void;
 }
 
@@ -35,7 +34,7 @@ export default function ScheduleDayDetail({
             <li key={schedule.id}>
               <ScheduleCard
                 schedule={schedule}
-                onClick={hasDetailView(schedule) ? onSelectSchedule : undefined}
+                onClick={onSelectSchedule}
               />
             </li>
           ))}

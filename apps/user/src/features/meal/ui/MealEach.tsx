@@ -1,5 +1,6 @@
 import styled from "@emotion/styled";
 import type { MealEachProps } from "../model/type";
+import { colors } from "@/shared/styles/colors";
 
 export default function MealEach({ title, meal, calorie }: MealEachProps) {
   return (
@@ -30,14 +31,14 @@ const Meal = styled.div`
 
 const Allergies = styled.div`
   font-size: 12px;
-  color: #94a3b8;
+  color: ${colors.textDisabled};
 `;
 
 const Wrapper = styled.div`
   padding: 20px;
-  background-color: white;
+  background-color: ${colors.surface};
   width: 362px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid ${colors.border};
   border-radius: 16px;
 `;
 
@@ -55,7 +56,7 @@ const Title = styled.div`
 
 const Calorie = styled.div`
   font-size: 14px;
-  color: #64748b;
+  color: ${colors.textMuted};
 `;
 
 const Meals = styled.div`

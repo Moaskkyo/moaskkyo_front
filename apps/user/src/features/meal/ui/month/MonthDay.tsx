@@ -1,6 +1,7 @@
 import styled from "@emotion/styled";
 import type { CurrentLabel, Dish, OtherMonth } from "../../model/type";
 import { MEAL_EMPTY_TEXT } from "../../model/message";
+import { colors } from "@/shared/styles/colors";
 
 interface MonthDayProps {
   date: Date;
@@ -45,8 +46,8 @@ const Cell = styled.div<{ $isOtherMonth: boolean; $isCurrent: boolean }>`
   padding: 12px;
   overflow: hidden;
   background-color: ${({ $isOtherMonth, $isCurrent }) =>
-    $isCurrent ? "#eff6ff" : $isOtherMonth ? "#f8fafc" : "white"};
-  outline: ${({ $isCurrent }) => ($isCurrent ? "2px solid #3b82f6" : "none")};
+    $isCurrent ? colors.primarySoft : $isOtherMonth ? colors.surfaceMuted : colors.surface};
+  outline: ${({ $isCurrent }) => ($isCurrent ? "2px solid ${colors.accent}" : "none")};
   outline-offset: -2px;
   box-sizing: border-box;
 `;
@@ -55,16 +56,16 @@ const DayNumber = styled.div<{ $isOtherMonth: boolean; $isCurrent: boolean }>`
   font-size: 14px;
   font-weight: bold;
   color: ${({ $isOtherMonth, $isCurrent }) =>
-    $isCurrent ? "#2563eb" : $isOtherMonth ? "#64748b" : "#0f172a"};
+    $isCurrent ? colors.primary : $isOtherMonth ? colors.textMuted : colors.text};
   margin-bottom: 8px;
 `;
 
 const Summary = styled.div`
   font-size: 14px;
-  color: #334155;
+  color: ${colors.textSecondary};
 `;
 
 const Muted = styled.div`
   font-size: 14px;
-  color: #94a3b8;
+  color: ${colors.textDisabled};
 `;

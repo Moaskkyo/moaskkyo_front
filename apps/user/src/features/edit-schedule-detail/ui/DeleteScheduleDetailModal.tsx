@@ -5,8 +5,6 @@ import { colors } from "@/shared/styles/colors";
 interface DeleteScheduleDetailModalProps {
   /** 상세 내용을 지울 일정의 제목 */
   scheduleTitle: string;
-  isDeleting: boolean;
-  errorMessage: string | null;
   onCancel: () => void;
   onConfirm: () => void;
 }
@@ -14,26 +12,23 @@ interface DeleteScheduleDetailModalProps {
 /** 상세 내용(메모) 삭제 확인. 삭제하면 되돌릴 수 없어 한 번 더 묻는다. 모양은 D-day 삭제 모달을 따른다. */
 export default function DeleteScheduleDetailModal({
   scheduleTitle,
-  isDeleting,
-  errorMessage,
   onCancel,
   onConfirm,
 }: DeleteScheduleDetailModalProps) {
   return (
     <Modal
-      title="상세 내용 삭제"
-      ariaLabel={`${scheduleTitle} 상세 내용 삭제`}
+      title="메모 삭제"
+      ariaLabel={`${scheduleTitle} 메모 삭제`}
       onClose={onCancel}
     >
-      <Message>‘{scheduleTitle}’의 상세 내용을 삭제할까요?</Message>
+      <Message>‘{scheduleTitle}’의 메모를 삭제할까요?</Message>
       <Hint>삭제한 내용은 되돌릴 수 없어요.</Hint>
-      {errorMessage && <ErrorMessage role="alert">{errorMessage}</ErrorMessage>}
       <ButtonRow>
-        <CancelButton type="button" onClick={onCancel} disabled={isDeleting}>
+        <CancelButton type="button" onClick={onCancel}>
           취소
         </CancelButton>
-        <DeleteButton type="button" onClick={onConfirm} disabled={isDeleting}>
-          {isDeleting ? "삭제 중..." : "삭제"}
+        <DeleteButton type="button" onClick={onConfirm}>
+          삭제
         </DeleteButton>
       </ButtonRow>
     </Modal>
@@ -52,13 +47,6 @@ const Hint = styled.p`
   margin: 4px 0 0;
   color: ${colors.textMuted};
   font-size: 13px;
-`;
-
-const ErrorMessage = styled.p`
-  margin: 12px 0 0;
-  color: ${colors.danger};
-  font-size: 13px;
-  font-weight: 600;
 `;
 
 const ButtonRow = styled.div`
@@ -94,7 +82,7 @@ const DeleteButton = styled.button`
   border: none;
   border-radius: 12px;
   background-color: ${colors.danger};
-  color: white;
+  color: ${colors.onPrimary};
   font-size: 14px;
   font-weight: bold;
   font-family: inherit;

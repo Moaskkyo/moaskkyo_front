@@ -12,7 +12,7 @@ export const useClassTimetable = (
   useQuery({
     queryKey: [...CLASS_TIMETABLE_QUERY_KEY, student, from, to],
     queryFn: () => {
-      // TODO: 학교·학년·반 정보가 없으면 조회할 수 없다. 다시 로그인하면 저장된다.
+      // 학교를 고르기 전에는 Layout이 학교 선택 화면으로 보내므로 여기까지 오지 않는다.
       if (!student) throw new Error("학생 학반 정보가 없습니다.");
       return getClassTimetable({ student, from, to });
     },

@@ -1,15 +1,10 @@
+import { readSchool } from "@/entities/school";
 import type { StudentClass } from "./types";
 
-/**
- * 로그인할 때 저장한 학생 정보(saveAuthSession)를 읽는다. 하나라도 없으면 null.
- * TODO: classNumber는 이번 작업에서 저장하기 시작했으므로 이전에 로그인한 사용자는 다시 로그인해야 한다.
- */
+/** 학교 선택 화면에서 저장한 학교·학반을 읽는다. 학교를 고르기 전이면 null. */
 export const getStudentClass = (): StudentClass | null => {
-  const atptCode = localStorage.getItem("atptCode");
-  const schoolCode = localStorage.getItem("schoolCode");
-  const grade = Number(localStorage.getItem("grade"));
-  const classNumber = Number(localStorage.getItem("classNumber"));
-
-  if (!atptCode || !schoolCode || !grade || !classNumber) return null;
-  return { atptCode, schoolCode, grade, classNumber };
+  const school = readSchool();
+  if (!school) return null;
+  const { atptCode, schoolCode, schoolKind, grade, classNumber } = school;
+  return { atptCode, schoolCode, schoolKind, grade, classNumber };
 };

@@ -36,5 +36,5 @@ export const getTimetableWeek = (now: Date): TimetableWeek => {
     };
   });
 
-  return { days, todayLabel: `${WEEKDAY_NAMES[weekday]}요일`, isWeekend };
+  return { days };
 };
