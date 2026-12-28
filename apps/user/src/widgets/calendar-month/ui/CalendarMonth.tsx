@@ -65,7 +65,7 @@ const Wrapper = styled.section`
   flex-direction: column;
   padding: 14px;
   background-color: ${colors.surface};
-  border: 1px solid ${colors.border};
+  border: 1px solid ${colors.calendarBorder};
   border-radius: 16px;
 `;
 
@@ -91,6 +91,6 @@ const Grid = styled.div`
   display: grid;
   grid-auto-rows: minmax(104px, 1fr);
   flex: 1;
-  border-top: 1px solid ${colors.border};
-  border-left: 1px solid ${colors.border};
+  border-top: 1px solid ${colors.calendarBorder};
+  border-left: 1px solid ${colors.calendarBorder};
 `;

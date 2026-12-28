@@ -1,9 +1,15 @@
 import styled from "@emotion/styled";
 import { ChristmasTree } from "@/shared/christmas";
+import { Pumpkin } from "@/shared/halloween";
+import { Lily } from "@/shared/princess";
+import { Computer } from "@/shared/retro";
+import { NeonEye } from "@/shared/cyberpunk";
+import { Whale } from "@/shared/ocean";
 import { useThemeStore } from "@/shared/lib/theme";
 import { Card, CardDescription, CardTitle } from "@/shared/SettingCard";
 import { colors } from "@/shared/styles/colors";
 import { THEME_LABELS, THEME_NAMES, THEMES } from "@/shared/styles/themes";
+import { showToast } from "@/shared/ui/toast";
 
 /** 테마를 고르면 바로 바뀌고 이 기기에 저장된다. */
 export default function ThemeCard() {
@@ -25,13 +31,27 @@ export default function ThemeCard() {
               role="radio"
               aria-checked={selected}
               $selected={selected}
-              onClick={() => setTheme(name)}
+              onClick={() => {
+                if (selected) return;
+                setTheme(name);
+                showToast(`${THEME_LABELS[name]} 테마로 변경되었습니다!`);
+              }}
             >
               <Preview $background={palette.page} $border={palette.border}>
                 <Swatch $color={palette.primary} />
                 <Swatch $color={palette.accent} />
                 {name === "christmas" ? (
                   <ChristmasTree width={34} />
+                ) : name === "halloween" ? (
+                  <Pumpkin width={34} />
+                ) : name === "princess" ? (
+                  <Lily width={38} />
+                ) : name === "retro" ? (
+                  <Computer width={34} />
+                ) : name === "cyberpunk" ? (
+                  <NeonEye width={34} />
+                ) : name === "ocean" ? (
+                  <Whale width={42} />
                 ) : (
                   <Swatch $color={palette.surface} $border={palette.border} />
                 )}
@@ -47,7 +67,7 @@ export default function ThemeCard() {
 
 const Options = styled.div`
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   gap: 12px;
   margin-top: 16px;
 `;

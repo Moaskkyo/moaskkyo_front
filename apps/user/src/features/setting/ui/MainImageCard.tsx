@@ -14,8 +14,10 @@ import {
   readFileAsDataUrl,
   useMainImageStore,
 } from "@/features/setting/model/mainImageStore";
+import ImagePositionEditor from "@/features/setting/ui/ImagePositionEditor";
 import { Card, CardDescription, CardTitle } from "@/shared/SettingCard";
 import { colors } from "@/shared/styles/colors";
+import { showToast } from "@/shared/ui/toast";
 
 interface MainImageCardProps {
   onChanged?: () => void;
@@ -27,6 +29,7 @@ export default function MainImageCard({ onChanged }: MainImageCardProps) {
   const mainImage = useMainImageStore((state) => state.image);
   const setImage = useMainImageStore((state) => state.setImage);
   const [isPending, setIsPending] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
 
   const saveImage = async (file: File) => {
     setIsPending(true);
@@ -60,26 +63,42 @@ export default function MainImageCard({ onChanged }: MainImageCardProps) {
   return (
     <Card>
       <Row>
-        <Preview>
-          {mainImage ? (
-            <PreviewImage src={mainImage} alt="현재 메인 이미지" />
-          ) : (
-            <>
-              <PreviewLogo>모앗꾜</PreviewLogo>
-              <PreviewCaption>현재 이미지</PreviewCaption>
-            </>
-          )}
-        </Preview>
+        {mainImage ? (
+          <ImagePositionEditor
+            image={mainImage}
+            isEditing={isEditing}
+          />
+        ) : (
+          <Preview>
+            <PreviewLogo>모앗꾜</PreviewLogo>
+            <PreviewCaption>현재 이미지</PreviewCaption>
+          </Preview>
+        )}
         <Info>
           <CardTitle>메인 이미지</CardTitle>
           <Description>PNG, JPG, GIF, WEBP 파일(2MB 이하)을 올릴 수 있어요. 이 기기에만 저장돼요</Description>
-          <ChangeButton
-            type="button"
-            disabled={isPending}
-            onClick={() => inputRef.current?.click()}
-          >
-            {isPending ? "저장 중..." : "이미지 변경"}
-          </ChangeButton>
+          <Buttons>
+            <ChangeButton
+              type="button"
+              disabled={isPending}
+              onClick={() => inputRef.current?.click()}
+            >
+              {isPending ? "저장 중..." : "이미지 변경"}
+            </ChangeButton>
+            {mainImage && (
+              <AdjustButton
+                type="button"
+                $editing={isEditing}
+                onClick={() => {
+                  // 완료를 누르면 조정한 위치·크기가 저장된 것을 알려 준다.
+                  if (isEditing) showToast("이미지 위치·크기가 수정되었습니다!");
+                  setIsEditing(!isEditing);
+                }}
+              >
+                {isEditing ? "완료" : "위치·크기 조정"}
+              </AdjustButton>
+            )}
+          </Buttons>
           {error && (
             <ErrorBox role="alert">
               <ErrorTitle>{error.title}</ErrorTitle>
@@ -132,12 +151,6 @@ const PreviewCaption = styled.span`
   line-height: 16px;
 `;
 
-const PreviewImage = styled.img`
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-`;
-
 const Info = styled.div`
   display: flex;
   flex-direction: column;
@@ -149,9 +162,15 @@ const Description = styled(CardDescription)`
   margin-top: 2px;
 `;
 
+const Buttons = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+`;
+
 const ChangeButton = styled.button`
   height: 44px;
-  margin-top: 16px;
   padding: 0 16px;
   border: none;
   border-radius: 12px;
@@ -169,6 +188,26 @@ const ChangeButton = styled.button`
   &:disabled {
     opacity: 0.5;
     cursor: not-allowed;
+  }
+`;
+
+/** 조정 중에는 "완료" 버튼이 되므로 눈에 띄게 채운다. */
+const AdjustButton = styled.button<{ $editing: boolean }>`
+  height: 44px;
+  padding: 0 16px;
+  border: 1px solid ${colors.primaryBorder};
+  border-radius: 12px;
+  background-color: ${({ $editing }) => ($editing ? colors.accent : colors.surface)};
+  border-color: ${({ $editing }) => ($editing ? colors.accent : colors.primaryBorder)};
+  color: ${({ $editing }) => ($editing ? colors.onPrimary : colors.primary)};
+  font-size: 14px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+
+  &:hover {
+    background-color: ${({ $editing }) => ($editing ? colors.accent : colors.primarySoft)};
+    opacity: ${({ $editing }) => ($editing ? 0.9 : 1)};
   }
 `;
 

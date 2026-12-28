@@ -1,26 +1,20 @@
 import styled from "@emotion/styled";
-import { useState } from "react";
 import { HomeTimeCard } from "@/features/d-day-count";
 import { SchoolSettingCard } from "@/features/select-school";
-import { MainImageCard, RESULT_MESSAGE, ResultPopup, ThemeCard } from "@/features/setting";
+import { MainImageCard } from "@/features/setting";
+import { showToast } from "@/shared/ui/toast";
 import { colors } from "@/shared/styles/colors";
 
 export default function SettingPage() {
-  const [popupMessage, setPopupMessage] = useState<string | null>(null);
-  const showChanged = () => setPopupMessage(RESULT_MESSAGE.changed);
 
   return (
     <Page>
       <Title>설정</Title>
       <Cards>
-        <SchoolSettingCard onChanged={showChanged} />
+        <SchoolSettingCard onChanged={() => showToast("학교가 변경되었습니다!")} />
         <HomeTimeCard />
-        <ThemeCard />
-        <MainImageCard onChanged={showChanged} />
+        <MainImageCard onChanged={() => showToast("메인 이미지가 변경되었습니다!")} />
       </Cards>
-      {popupMessage && (
-        <ResultPopup message={popupMessage} onConfirm={() => setPopupMessage(null)} />
-      )}
     </Page>
   );
 }

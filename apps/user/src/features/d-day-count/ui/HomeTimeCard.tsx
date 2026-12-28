@@ -2,6 +2,7 @@ import styled from "@emotion/styled";
 import { WEEKDAY_LABELS } from "@/shared/lib/date";
 import { Card, CardDescription, CardTitle } from "@/shared/SettingCard";
 import { colors } from "@/shared/styles/colors";
+import { showToast } from "@/shared/ui/toast";
 import { SCHOOL_DAYS, useHomeTimeStore } from "../model/homeTimeStore";
 
 /** 요일별 하교(귀가) 시간을 등록한다. 등록하지 않은 요일은 홈에 남은 시간이 보이지 않는다. */
@@ -24,13 +25,20 @@ export default function HomeTimeCard() {
                 id={`home-time-${day}`}
                 type="time"
                 value={value}
-                onChange={(event) => setTime(day, event.target.value || null)}
+                onChange={(event) => {
+                  const next = event.target.value || null;
+                  setTime(day, next);
+                  showToast(next ? `${label} 하교 시간이 수정되었습니다!` : `${label} 하교 시간이 삭제되었습니다!`);
+                }}
               />
               <ClearButton
                 type="button"
                 disabled={!value}
                 aria-label={`${label} 하교 시간 지우기`}
-                onClick={() => setTime(day, null)}
+                onClick={() => {
+                  setTime(day, null);
+                  showToast(`${label} 하교 시간이 삭제되었습니다!`);
+                }}
               >
                 지우기
               </ClearButton>

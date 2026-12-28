@@ -7,11 +7,12 @@ import {
   useScheduleMemo,
   type ScheduleDetailFormMode,
 } from "@/features/edit-schedule-detail";
-import { toDdayId, useDdayStore } from "@/features/my-dday";
+import { toDdayId, useDdayStore, useSchoolDdays } from "@/features/my-dday";
 import Button from "@/shared/Button";
 import Modal from "@/shared/Modal";
 import { toDateKey } from "@/shared/lib/date";
 import { colors } from "@/shared/styles/colors";
+import { showToast } from "@/shared/ui/toast";
 import DdaySection from "@/widgets/schedule-detail-modal/ui/DdaySection";
 
 interface ScheduleDetailModalProps {
@@ -29,8 +30,8 @@ export default function ScheduleDetailModal({ schedule, onClose }: ScheduleDetai
   const [editMode, setEditMode] = useState<ScheduleDetailFormMode | null>(null);
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
 
-  const isDdayAdded = useDdayStore((state) =>
-    state.ddays.some((dday) => dday.id === toDdayId(title, schedule.startDate)),
+  const isDdayAdded = useSchoolDdays().some(
+    (dday) => dday.id === toDdayId(title, schedule.startDate),
   );
   const addDday = useDdayStore((state) => state.addDday);
   const [isDdayJustAdded, setIsDdayJustAdded] = useState(false);
@@ -44,16 +45,19 @@ export default function ScheduleDetailModal({ schedule, onClose }: ScheduleDetai
     setDdayErrorMessage(null);
     addDday({ title, targetDate: schedule.startDate });
     setIsDdayJustAdded(true);
+    showToast("D-day가 추가되었습니다!");
   };
 
   const handleSubmit = (value: string) => {
     save(value);
+    showToast(editMode === "update" ? "메모가 수정되었습니다!" : "메모가 저장되었습니다!");
     setEditMode(null);
   };
 
   const handleConfirmDelete = () => {
     remove();
     setIsDeleteConfirmOpen(false);
+    showToast("메모가 삭제되었습니다!");
   };
 
   // 공용 Modal은 ESC를 window에서 받아 두 모달이 함께 반응한다. 확인 모달이 떠 있으면 확인 모달만 닫는다.

@@ -1,6 +1,7 @@
 import styled from "@emotion/styled";
 import { useState } from "react";
 import { colors } from "@/shared/styles/colors";
+import { showToast } from "@/shared/ui/toast";
 import { useDdayStore, useMyDdays } from "../model/ddayStore";
 import type { Dday } from "../model/types";
 import DeleteDdayModal from "./DeleteDdayModal";
@@ -17,6 +18,7 @@ export default function MyDdayCard() {
     if (!pendingDelete) return;
     removeDday(pendingDelete.id);
     setPendingDelete(null);
+    showToast("D-day가 삭제되었습니다!");
   };
 
   return (

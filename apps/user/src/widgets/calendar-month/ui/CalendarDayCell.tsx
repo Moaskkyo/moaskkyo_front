@@ -61,8 +61,8 @@ const Wrapper = styled.button<{
   background-color: ${({ $isOutsideMonth }) =>
     $isOutsideMonth ? colors.surfaceMuted : colors.surface};
   border: none;
-  border-right: 1px solid ${colors.border};
-  border-bottom: 1px solid ${colors.border};
+  border-right: 1px solid ${colors.calendarBorder};
+  border-bottom: 1px solid ${colors.calendarBorder};
   box-shadow: ${({ $isSelected }) => ($isSelected ? `inset 0 0 0 2px ${colors.primary}` : "none")};
   font: inherit;
   text-align: left;
