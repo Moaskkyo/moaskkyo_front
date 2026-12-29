@@ -41,7 +41,7 @@ const Row = styled.div`
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  html:is([data-theme="light"], [data-theme="dark"]) & > * {
+  html:is([data-theme="light"], [data-theme="dark"], [data-theme="peach"], [data-theme="matcha"], [data-theme="angel"], [data-theme="allBlack"], [data-theme="blackGold"]) & > * {
     box-shadow: 0 10px 24px -10px ${colors.shadow};
   }
 `;

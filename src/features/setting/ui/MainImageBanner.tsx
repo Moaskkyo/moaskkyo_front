@@ -41,6 +41,10 @@ const Banner = styled.div`
     background-image: radial-gradient(ellipse at 90% 8%, #80563d, transparent 60%),
       linear-gradient(145deg, #32645b, #1e3d40);
   }
+
+  html:is([data-theme="peach"], [data-theme="matcha"], [data-theme="angel"], [data-theme="allBlack"], [data-theme="blackGold"]) & {
+    background-image: linear-gradient(145deg, ${colors.primaryTint}, ${colors.primarySoft});
+  }
 `;
 
 const Placeholder = styled.span`
@@ -49,7 +53,7 @@ const Placeholder = styled.span`
   font-weight: 700;
   line-height: 22px;
 
-  html:is([data-theme="light"], [data-theme="dark"]) & {
+  html:is([data-theme="light"], [data-theme="dark"], [data-theme="peach"], [data-theme="matcha"], [data-theme="angel"], [data-theme="allBlack"], [data-theme="blackGold"]) & {
     padding: 8px 16px;
     border: 1px solid ${colors.primaryBorder};
     border-radius: 999px;

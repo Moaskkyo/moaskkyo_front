@@ -38,7 +38,9 @@ export default function ThemeCard() {
               <Preview
                 $background={palette.page}
                 $border={palette.border}
-                $gradient={name === "light" || name === "dark" ? STANDARD_THEME_BACKGROUNDS[name] : undefined}
+                $gradient={name in STANDARD_THEME_BACKGROUNDS
+                  ? STANDARD_THEME_BACKGROUNDS[name as keyof typeof STANDARD_THEME_BACKGROUNDS]
+                  : undefined}
               >
                 <Swatch $color={palette.primary} />
                 <Swatch $color={palette.accent} />

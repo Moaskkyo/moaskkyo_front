@@ -78,6 +78,12 @@ const themeVariables = THEME_NAMES.map(
   (theme) => `:root[data-theme="${theme}"] { ${toVariables(theme)} }`,
 ).join("\n");
 
+const moodBackgrounds = Object.entries(STANDARD_THEME_BACKGROUNDS)
+  .map(([theme, background]) =>
+    `:root[data-theme="${theme}"] body { background-image: ${background}; background-attachment: fixed; }`,
+  )
+  .join("\n");
+
 export default function GlobalStyle() {
   const theme = useThemeStore((state) => state.theme);
 
@@ -94,22 +100,16 @@ export default function GlobalStyle() {
 
         ${themeVariables}
 
-        :root:is([data-theme="light"], [data-theme="dark"]) body {
+        :root:is([data-theme="light"], [data-theme="dark"], [data-theme="peach"], [data-theme="matcha"], [data-theme="angel"], [data-theme="allBlack"], [data-theme="blackGold"]) body {
           font-family: system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
         }
 
-        :root[data-theme="light"] body {
-          background-image: ${STANDARD_THEME_BACKGROUNDS.light};
-          background-attachment: fixed;
-        }
-
-        :root[data-theme="dark"] body {
-          background-image: ${STANDARD_THEME_BACKGROUNDS.dark};
-          background-attachment: fixed;
-        }
+        ${moodBackgrounds}
 
         /* 시간 입력 칸, 스크롤바 같은 브라우저 기본 UI도 테마에 맞춘다. */
         :root[data-theme="dark"],
+        :root[data-theme="allBlack"],
+        :root[data-theme="blackGold"],
         :root[data-theme="cyberpunk"],
         :root[data-theme="halloween"] {
           color-scheme: dark;

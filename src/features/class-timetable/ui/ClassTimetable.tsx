@@ -32,6 +32,12 @@ export default function ClassTimetable() {
 
   return (
     <TableCard>
+      <Heading>
+        <div>
+          <Title>이번 주 시간표</Title>
+        </div>
+        {student && <ClassLabel>{student.grade}학년 {student.classNumber}반</ClassLabel>}
+      </Heading>
       <TimetableTable
         days={week.days}
         byDay={byDay}
@@ -42,10 +48,36 @@ export default function ClassTimetable() {
 }
 
 const TableCard = styled.section`
-  padding: 16px;
+  padding: 24px;
   background-color: ${colors.surface};
   border: 1px solid ${colors.border};
-  border-radius: 16px;
+  border-radius: 24px;
+  box-shadow: 0 14px 38px -24px ${colors.shadow};
+`;
+
+const Heading = styled.div`
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin: 0 8px 18px;
+`;
+
+const Title = styled.h1`
+  margin: 0;
+  color: ${colors.textStrong};
+  font-size: 24px;
+  line-height: 1.3;
+`;
+
+const ClassLabel = styled.span`
+  flex: none;
+  padding: 9px 14px;
+  border-radius: 999px;
+  background-color: ${colors.primarySoft};
+  color: ${colors.primaryStrong};
+  font-size: 14px;
+  font-weight: 700;
 `;
 
 const StatusCard = styled.div`

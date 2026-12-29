@@ -78,7 +78,7 @@ const Icon = styled.span<{ $tone: ToastTone }>`
   font-size: 13px;
   line-height: 1;
 
-  html[data-theme="dark"] & {
+  html:is([data-theme="dark"], [data-theme="allBlack"], [data-theme="blackGold"]) & {
     color: ${colors.onPrimary};
   }
 `;

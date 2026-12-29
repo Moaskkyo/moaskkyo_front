@@ -58,7 +58,7 @@ const Wrapper = styled.div<{
   gap: ${({ $dayCountDown }) => ($dayCountDown !== undefined ? "8px" : "16px")};
   justify-content: space-between;
 
-  html:is([data-theme="light"], [data-theme="dark"]) & {
+  html:is([data-theme="light"], [data-theme="dark"], [data-theme="peach"], [data-theme="matcha"], [data-theme="angel"], [data-theme="allBlack"], [data-theme="blackGold"]) & {
     background: ${({ $background }) => $background ?? colors.surface};
   }
 `;

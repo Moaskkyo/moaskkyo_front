@@ -93,7 +93,7 @@ export default function SideBar() {
           <BrandMark size={36} />
           {theme === "christmas" && <LogoHat width={34} />}
           {theme === "halloween" && <LogoWitchHat width={38} />}
-          <span>모앗꾜</span>
+          <span title={school?.schoolName}>{school?.schoolName}</span>
         </Title>
         <Menu>
           {LIST.map((menu) => {
@@ -148,7 +148,7 @@ const Wrapper = styled.div`
   border-right: 1px solid ${colors.border};
   box-sizing: border-box;
 
-  html:is([data-theme="light"], [data-theme="dark"]) & {
+  html:is([data-theme="light"], [data-theme="dark"], [data-theme="peach"], [data-theme="matcha"], [data-theme="angel"], [data-theme="allBlack"], [data-theme="blackGold"]) & {
     background: linear-gradient(175deg, ${colors.surface} 45%, ${colors.surfaceSubtle});
   }
 `;
@@ -158,14 +158,26 @@ const Title = styled.div<{ $retro: boolean; $neon: boolean }>`
   display: flex;
   align-items: center;
   gap: 10px;
-  width: fit-content;
+  width: 100%;
   color: ${colors.primary};
-  font-size: 24px;
+  font-size: 20px;
   font-weight: bold;
   margin-bottom: 32px;
 
-  html:is([data-theme="light"], [data-theme="dark"]) & {
+  > span:last-child {
+    min-width: 0;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+    word-break: keep-all;
+  }
+
+  html:is([data-theme="light"], [data-theme="dark"], [data-theme="peach"], [data-theme="matcha"], [data-theme="angel"], [data-theme="allBlack"], [data-theme="blackGold"]) & {
     margin-left: 12px;
+    width: calc(100% - 12px);
     font-weight: 800;
     letter-spacing: -0.04em;
   }
@@ -178,17 +190,10 @@ const Title = styled.div<{ $retro: boolean; $neon: boolean }>`
     box-sizing: border-box;
     padding: 6px 10px;
     color: #ffffff;
-    font-size: 20px;
+    font-size: 18px;
     background: linear-gradient(90deg, #0B1A8C 0%, #2B3BF0 65%, #5BA8FF 100%);
     border: 2px solid #111111;
     box-shadow: 3px 3px 0 #0B1A8C;
-    > span:last-child::after {
-      content: ".exe";
-      font-size: 13px;
-      font-weight: 400;
-      margin-left: 2px;
-      opacity: 0.85;
-    }
   `}
 
   /* 사이버펑크 테마는 깜빡이는 네온 간판 글씨로 쓴다. */
@@ -244,7 +249,7 @@ const List = styled.div<{ $active: boolean }>`
     background-color: ${colors.primaryHover};
   }
 
-  html:is([data-theme="light"], [data-theme="dark"]) & {
+  html:is([data-theme="light"], [data-theme="dark"], [data-theme="peach"], [data-theme="matcha"], [data-theme="angel"], [data-theme="allBlack"], [data-theme="blackGold"]) & {
     border-radius: 12px;
     background-image: ${({ $active }) =>
       $active ? `linear-gradient(100deg, ${colors.primaryTint}, ${colors.primarySoft})` : "none"};
@@ -295,7 +300,7 @@ const ChangeSchoolButton = styled.button`
     background-color: ${colors.surfaceMuted};
   }
 
-  html:is([data-theme="light"], [data-theme="dark"]) & {
+  html:is([data-theme="light"], [data-theme="dark"], [data-theme="peach"], [data-theme="matcha"], [data-theme="angel"], [data-theme="allBlack"], [data-theme="blackGold"]) & {
     color: ${colors.primaryStrong};
     font-weight: 700;
 
