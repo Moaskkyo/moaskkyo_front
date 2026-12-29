@@ -6,7 +6,7 @@ import { useNow } from "../model/useNow";
 import { formatRemaining, toTodayTime } from "../utils/countdown";
 import DdayBlockLayout from "./DdayBlockLayout";
 
-const BLOCK_SIZE = { width: 652, height: 264 };
+const BLOCK_SIZE = { height: 300 };
 
 export default function HomeCountdown() {
   const now = useNow();

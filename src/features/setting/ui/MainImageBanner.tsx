@@ -25,21 +25,21 @@ const Banner = styled.div`
   display: flex;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
-  width: 460px;
-  height: 264px;
+  min-width: 0;
+  width: 100%;
+  height: 300px;
   overflow: hidden;
   background-color: ${colors.primaryTint};
   border-radius: 16px;
 
   html[data-theme="light"] & {
-    background-image: radial-gradient(ellipse at 92% 10%, #d0f0e8, transparent 58%),
-      linear-gradient(145deg, #f0e7ff, #d9ccfa);
+    background-image: radial-gradient(ellipse at 90% 8%, #ffe2c1, transparent 60%),
+      linear-gradient(145deg, #d7f2e9, #a5dbce);
   }
 
   html[data-theme="dark"] & {
-    background-image: radial-gradient(ellipse at 92% 10%, #235553, transparent 58%),
-      linear-gradient(145deg, #453264, #281f45);
+    background-image: radial-gradient(ellipse at 90% 8%, #80563d, transparent 60%),
+      linear-gradient(145deg, #32645b, #1e3d40);
   }
 `;
 

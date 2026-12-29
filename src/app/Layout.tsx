@@ -25,6 +25,7 @@ export default function Layout() {
   // 장식 테마는 맨 위 가랜드와 오른쪽 아래 캐릭터가 있다.
   const isDecorated = isChristmas || isHalloween || isRetro || isCyberpunk;
   const { pathname } = useLocation();
+  const isRoomy = ["/", "/home", "/calendar", "/timetable", "/information"].includes(pathname);
   // 테마 화면만 스크롤하고, 나머지 화면은 한 화면 안에 고정한다.
   const isScrollable = pathname === "/theme";
 
@@ -34,7 +35,7 @@ export default function Layout() {
   return (
     <Wrapper>
       <SideBar />
-      <Main $decorated={isDecorated} $scrollable={isScrollable}>
+      <Main $decorated={isDecorated} $scrollable={isScrollable} $roomy={isRoomy}>
         {isChristmas && <Garland />}
         {isHalloween && <Bunting />}
         {isRetro && <TitleMarquee />}
@@ -81,11 +82,14 @@ const Wrapper = styled.div`
   height: 100vh;
 `;
 
-const Main = styled.main<{ $decorated: boolean; $scrollable: boolean }>`
+const Main = styled.main<{ $decorated: boolean; $scrollable: boolean; $roomy: boolean }>`
   flex: 1;
-  padding: 32px;
+  min-width: 0;
+  padding: ${({ $roomy }) => ($roomy ? "48px" : "32px")};
+  --main-inset: ${({ $roomy }) => ($roomy ? "48px" : "32px")};
   /* 크리스마스 테마에서 스크롤되는 화면은 마지막 내용이 산타·루돌프에 가리지 않게 아래 여백을 둔다. */
-  padding-bottom: ${({ $decorated, $scrollable }) => ($decorated && $scrollable ? "120px" : "32px")};
+  padding-bottom: ${({ $decorated, $scrollable, $roomy }) =>
+    $decorated && $scrollable ? "120px" : $roomy ? "48px" : "32px"};
   overflow-y: ${({ $scrollable }) => ($scrollable ? "auto" : "hidden")};
   display: flex;
   flex-direction: column;

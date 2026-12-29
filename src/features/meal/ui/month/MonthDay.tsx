@@ -2,6 +2,7 @@ import styled from "@emotion/styled";
 import type { CurrentLabel, Dish, OtherMonth } from "../../model/type";
 import { MEAL_EMPTY_TEXT } from "../../model/message";
 import { colors } from "@/shared/styles/colors";
+import { toDayLabel } from "../../utils/date";
 
 interface MonthDayProps {
   date: Date;
@@ -18,11 +19,6 @@ export default function MonthDay({
   currentLabel,
   isPending,
 }: MonthDayProps) {
-  const summary = dishes
-    .slice(0, 2)
-    .map(({ name }) => name)
-    .join(" · ");
-
   const isOtherMonth = otherMonth !== undefined;
   const isCurrent = currentLabel !== undefined;
 
@@ -33,8 +29,12 @@ export default function MonthDay({
         {currentLabel && ` · ${currentLabel}`}
       </DayNumber>
       {otherMonth && <Muted>{otherMonth}</Muted>}
-      {!otherMonth && summary && <Summary>{summary}</Summary>}
-      {!otherMonth && !summary && !isPending && (
+      {!otherMonth && dishes.length > 0 && (
+        <Dishes tabIndex={0} aria-label={`${toDayLabel(date)} 급식 메뉴`}>
+          {dishes.map(({ name }) => name).join(" · ")}
+        </Dishes>
+      )}
+      {!otherMonth && dishes.length === 0 && !isPending && (
         <Muted>{MEAL_EMPTY_TEXT}</Muted>
       )}
     </Cell>
@@ -42,7 +42,10 @@ export default function MonthDay({
 }
 
 const Cell = styled.div<{ $isOtherMonth: boolean; $isCurrent: boolean }>`
-  height: 112px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 140px;
   padding: 12px;
   overflow: hidden;
   background-color: ${({ $isOtherMonth, $isCurrent }) =>
@@ -53,6 +56,7 @@ const Cell = styled.div<{ $isOtherMonth: boolean; $isCurrent: boolean }>`
 `;
 
 const DayNumber = styled.div<{ $isOtherMonth: boolean; $isCurrent: boolean }>`
+  flex-shrink: 0;
   font-size: 14px;
   font-weight: bold;
   color: ${({ $isOtherMonth, $isCurrent }) =>
@@ -60,9 +64,19 @@ const DayNumber = styled.div<{ $isOtherMonth: boolean; $isCurrent: boolean }>`
   margin-bottom: 8px;
 `;
 
-const Summary = styled.div`
+const Dishes = styled.div`
+  min-height: 0;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  overscroll-behavior-y: contain;
   font-size: 14px;
+  line-height: 1.5;
   color: ${colors.textSecondary};
+
+  &:focus-visible {
+    outline: 2px solid ${colors.primary};
+    outline-offset: -2px;
+  }
 `;
 
 const Muted = styled.div`

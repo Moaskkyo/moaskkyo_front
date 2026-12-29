@@ -4,7 +4,6 @@ import { colors } from "@/shared/styles/colors";
 
 interface DdayBlockLayoutProps {
   title: string;
-  width: number;
   height: number;
   DayCountDown?: number;
   time?: ReactNode;
@@ -14,7 +13,6 @@ interface DdayBlockLayoutProps {
 
 export default function DdayBlockLayout({
   title,
-  width,
   height,
   DayCountDown,
   text,
@@ -23,7 +21,6 @@ export default function DdayBlockLayout({
 }: DdayBlockLayoutProps) {
   return (
     <Wrapper
-      $width={width}
       $height={height}
       $dayCountDown={DayCountDown}
       $background={background}
@@ -45,14 +42,14 @@ const VacationTime = styled.div`
 `;
 
 const Wrapper = styled.div<{
-  $width: number;
   $height: number;
   $dayCountDown?: number;
   $background?: string;
 }>`
   padding: 20px;
   display: flex;
-  width: ${({ $width }) => $width}px;
+  min-width: 0;
+  width: 100%;
   height: ${({ $height }) => $height}px;
   flex-direction: column;
   border-radius: 16px;

@@ -236,8 +236,6 @@ const List = styled.div<{ $active: boolean }>`
   color: ${({ $active }) => ($active ? colors.primaryStrong : colors.textSecondary)};
   background-color: ${({ $active }) => ($active ? colors.primarySoft : "transparent")};
   font-weight: ${({ $active }) => ($active ? "bold" : "none")};
-  border-left: 4px solid
-    ${({ $active }) => ($active ? colors.accent : "transparent")};
   font-size: 16px;
   padding: 12px;
   cursor: pointer;

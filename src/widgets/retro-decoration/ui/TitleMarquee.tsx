@@ -32,7 +32,7 @@ const scroll = keyframes`
 
 const Wrapper = styled.div`
   height: 82px;
-  margin: -32px -32px 0;
+  margin: calc(-1 * var(--main-inset)) calc(-1 * var(--main-inset)) 0;
   pointer-events: none;
   user-select: none;
 `;

@@ -20,7 +20,8 @@ const EMPTY_SCHEDULES: Schedule[] = [];
 
 export default function CalendarPage() {
   const [today] = useState(() => startOfDay(new Date()));
-  const { viewMonth, goToPreviousMonth, goToNextMonth, goToMonthOf } = useCalendarMonth(today);
+  const { viewMonth, goToPreviousMonth, goToNextMonth, goToMonthOf } =
+    useCalendarMonth(today);
   const [selectedDate, setSelectedDate] = useState<Date>(today);
   const [activeScheduleId, setActiveScheduleId] = useState<string | null>(null);
 
@@ -29,10 +30,12 @@ export default function CalendarPage() {
   const academicQuery = useAcademicSchedules(range);
   const schedules = academicQuery.data ?? EMPTY_SCHEDULES;
   // 처음 받는 중이거나, 달을 옮겨 이전 달 일정을 임시로 보여주는 중이면 로딩으로 본다.
-  const isScheduleLoading = academicQuery.isPending || academicQuery.isPlaceholderData;
+  const isScheduleLoading =
+    academicQuery.isPending || academicQuery.isPlaceholderData;
 
   const activeSchedule = useMemo(
-    () => schedules.find((schedule) => schedule.id === activeScheduleId) ?? null,
+    () =>
+      schedules.find((schedule) => schedule.id === activeScheduleId) ?? null,
     [schedules, activeScheduleId],
   );
 
@@ -63,7 +66,9 @@ export default function CalendarPage() {
         </HeaderLeft>
       </Header>
       {academicQuery.isError && (
-        <ErrorMessage role="alert">일정을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.</ErrorMessage>
+        <ErrorMessage role="alert">
+          일정을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.
+        </ErrorMessage>
       )}
       <Body>
         <CalendarArea aria-busy={isScheduleLoading}>
@@ -77,7 +82,9 @@ export default function CalendarPage() {
           />
           {isScheduleLoading && (
             <LoadingOverlay>
-              <LoadingMessage role="status">일정을 불러오는 중입니다...</LoadingMessage>
+              <LoadingMessage role="status">
+                일정을 불러오는 중입니다...
+              </LoadingMessage>
             </LoadingOverlay>
           )}
         </CalendarArea>

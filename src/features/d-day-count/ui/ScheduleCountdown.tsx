@@ -21,7 +21,7 @@ const LABELS: Record<ScheduleKind, { title: string; empty: string }> = {
   VACATION: { title: "방학", empty: "예정된 방학이 없어요" },
 };
 
-const BLOCK_SIZE = { width: 362, height: 200 };
+const BLOCK_SIZE = { height: 240 };
 
 export default function ScheduleCountdown({ kind }: ScheduleCountdownProps) {
   const today = useToday();

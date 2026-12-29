@@ -51,8 +51,9 @@ const Wrapper = styled.section`
   display: flex;
   flex-direction: column;
   gap: 12px;
-  width: 362px;
-  height: 200px;
+  min-width: 0;
+  width: 100%;
+  height: 240px;
   padding: 20px;
   border: 1px solid ${colors.border};
   border-radius: 16px;

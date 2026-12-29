@@ -212,7 +212,7 @@ const swing = keyframes`
 const Wrapper = styled.div`
   height: ${HEIGHT}px;
   /* Main의 안쪽 여백을 넘어 양 끝까지 걸리게 한다. */
-  margin: -32px -32px 0;
+  margin: calc(-1 * var(--main-inset)) calc(-1 * var(--main-inset)) 0;
   pointer-events: none;
   line-height: 0;
 `;
